@@ -67,10 +67,14 @@ function SetupPage() {
         </Step>
         <Step n={3} title="Save the two Claude skills">
           <div className="mt-2 flex flex-wrap gap-2">
-            <Button size="sm" variant="outline" disabled><Download /> Planner skill</Button>
-            <Button size="sm" variant="outline" disabled><Download /> Daily tutor skill</Button>
+            <Button size="sm" variant="outline" asChild>
+              <a href="/skills/start-learning-month.zip" download><Download /> Planner skill</a>
+            </Button>
+            <Button size="sm" variant="outline" asChild>
+              <a href="/skills/daily-learning-bit.zip" download><Download /> Daily tutor skill</a>
+            </Button>
           </div>
-          <p className="mt-2 text-xs text-muted-foreground">Downloads coming soon.</p>
+          <p className="mt-2 text-xs text-muted-foreground">In Claude, go to the Skills section in Settings and upload each zip.</p>
         </Step>
         <Step n={4} title='Say "start a new learning month"'>
           Claude will ask about your topic and goal, build a 4-week plan, and it will appear here.
