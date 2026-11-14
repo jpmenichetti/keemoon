@@ -1,3 +1,4 @@
+import { useT } from "@/lib/i18n";
 import { BookOpen, Search, PenLine, RotateCcw } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -9,6 +10,7 @@ export const typeMeta = {
 } as const;
 
 export function TypeIcon({ type, className }: { type: keyof typeof typeMeta; className?: string }) {
+  const { t, label, date, number, dayLabel } = useT();
   const Icon = typeMeta[type].icon;
   return (
     <span
@@ -16,7 +18,7 @@ export function TypeIcon({ type, className }: { type: keyof typeof typeMeta; cla
         "inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-accent text-accent-foreground",
         className,
       )}
-      aria-label={typeMeta[type].label}
+      aria-label={label(typeMeta[type].label)}
     >
       <Icon className="size-4" />
     </span>
@@ -31,6 +33,7 @@ const statusStyle: Record<string, string> = {
 };
 
 export function StatusBadge({ status }: { status: string }) {
+  const { t, label, date, number, dayLabel } = useT();
   return (
     <span
       className={cn(
@@ -38,12 +41,13 @@ export function StatusBadge({ status }: { status: string }) {
         statusStyle[status],
       )}
     >
-      {status === "presented" ? "in progress" : status}
+      {label(status === "presented" ? "in progress" : status)}
     </span>
   );
 }
 
 export function PageTitle({ eyebrow, title, children }: { eyebrow?: string; title: string; children?: React.ReactNode }) {
+  
   return (
     <header className="mb-6">
       {eyebrow && <p className="text-xs font-semibold uppercase tracking-widest text-primary">{eyebrow}</p>}

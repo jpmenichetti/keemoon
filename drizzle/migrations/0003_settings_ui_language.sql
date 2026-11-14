@@ -1,0 +1,1 @@
+ALTER TABLE public.settings ADD COLUMN ui_language text CHECK (ui_language IN ('en', 'es'));

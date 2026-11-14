@@ -1,6 +1,7 @@
+import { useT } from "@/lib/i18n";
 import { createFileRoute } from "@tanstack/react-router";
 import { Copy, KeyRound, ShieldAlert } from "lucide-react";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
@@ -10,11 +11,12 @@ import { PageTitle } from "@/components/app/bits";
 import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/_authenticated/setup")({
-  head: () => ({ meta: [{ title: "Connect Claude · Learning Agent" }, { name: "description", content: "How to connect Claude to Learning Agent." }] }),
+  head: () => ({ meta: [{ title: "Connect Claude · Learning Agent" }, { name: "description", content: "How to connect Claude to Learning Agent." }, { property: "og:title", content: "Connect Claude · Learning Agent" }, { property: "og:description", content: "How to connect Claude to Learning Agent." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: SetupPage,
 });
 
 function ConnectorUrl() {
+  const { t, label, date, number, dayLabel, errorMessage } = useT();
   const qc = useQueryClient();
   const regen = useServerFn(regenerateMcpKey);
   const [key, setKey] = useState<string | null>(null);
@@ -23,12 +25,14 @@ function ConnectorUrl() {
     queryKey: ["mcpKey"],
     queryFn: async () => (await supabase.from("mcp_keys").select("created_at, last_used_at").maybeSingle()).data,
   });
-  const url = key ? `${window.location.origin}/api/mcp?key=${key}` : null;
+  const [origin, setOrigin] = useState("");
+  useEffect(() => { setOrigin(window.location.origin); }, []);
+  const url = key && origin ? `${origin}/api/mcp?key=${key}` : null;
   const generate = async () => {
-    if (existing.data && !confirm("Regenerate? Your current connector URL will stop working.")) return;
+    if (existing.data && !confirm(t("Regenerate? Your current connector URL will stop working."))) return;
     setBusy(true);
     try { const r = await regen(); setKey(r.key); qc.invalidateQueries({ queryKey: ["mcpKey"] }); }
-    catch (e) { toast.error((e as Error).message); }
+    catch (e) { toast.error(errorMessage(e)); }
     setBusy(false);
   };
   return (
@@ -36,40 +40,41 @@ function ConnectorUrl() {
       {url ? (
         <div className="flex items-center gap-2 rounded-lg border border-border bg-background p-2 pl-3">
           <code className="flex-1 truncate text-sm">{url}</code>
-          <Button size="sm" variant="secondary" onClick={() => { navigator.clipboard.writeText(url); toast.success("Copied"); }}>
-            <Copy /> Copy
+          <Button size="sm" variant="secondary" onClick={() => { navigator.clipboard.writeText(url).then(() => toast.success(t("Copied"))).catch((e) => toast.error(errorMessage(e))); }}>
+            <Copy /> {t("Copy")}
           </Button>
         </div>
       ) : existing.data ? (
-        <p className="text-sm">You already have a connector URL (created {new Date(existing.data.created_at).toLocaleDateString()}{existing.data.last_used_at ? `, last used ${new Date(existing.data.last_used_at).toLocaleString()}` : ", not used yet"}). It's only shown once — regenerate if you lost it.</p>
+        <p className="text-sm">{t("Connector created")}: {date(existing.data.created_at)} · {existing.data.last_used_at ? `${t("last used")}: ${date(existing.data.last_used_at)}` : t("not used yet")}. {t("It's only shown once — regenerate if you lost it.")}</p>
       ) : null}
-      {url && <p className="text-xs font-medium text-foreground">Copy it now — it won't be shown again.</p>}
+      {url && <p className="text-xs font-medium text-foreground">{t("Copy it now \u2014 it won't be shown again.")}</p>}
       <Button size="sm" variant={existing.data ? "outline" : "default"} disabled={busy} onClick={generate}>
-        <KeyRound /> {existing.data ? "Regenerate URL" : "Generate my URL"}
+        <KeyRound /> {existing.data ? t("Regenerate URL") : t("Generate my URL")}
       </Button>
       <p className="flex items-start gap-1.5 text-xs text-muted-foreground">
-        <ShieldAlert className="mt-0.5 size-3.5 shrink-0" /> Keep it private: anyone with this URL can read and change your learning data.
+        <ShieldAlert className="mt-0.5 size-3.5 shrink-0" /> {t("Keep it private: anyone with this URL can read and change your learning data.")}
       </p>
     </div>
   );
 }
 
 function SetupPage() {
+  const { t, label, date, number, dayLabel, errorMessage } = useT();
   return (
     <div>
-      <PageTitle title="Connect Claude">Claude plans your month and writes each lesson. Set it up once.</PageTitle>
+      <PageTitle title={t("Connect Claude")}>{t("Claude plans your month and writes each lesson. Set it up once.")}</PageTitle>
       <ol className="space-y-4">
-        <Step n={1} title="Your personal connector URL">
+        <Step n={1} title={t("Your personal connector URL")}>
           <ConnectorUrl />
         </Step>
-        <Step n={2} title="In Claude, add it as a custom connector">
-          In Claude, open Settings → Connectors → Add custom connector, give it a name like "Learning Agent", and paste your URL.
+        <Step n={2} title={t("In Claude, add it as a custom connector")}>
+          {t("In Claude, open Settings \u2192 Connectors \u2192 Add custom connector, give it a name like \"Learning Agent\", and paste your URL.")}
         </Step>
-        <Step n={3} title='In any Claude chat, say "start a new learning month"'>
-          Claude will ask your time zone and daily time, build your plan with you and create your daily scheduled task.
+        <Step n={3} title={t("In any Claude chat, say \"start a new learning month\"")}>
+          {t("Claude will ask your time zone and daily time, build your plan with you and create your daily scheduled task.")}
         </Step>
-        <Step n={4} title="Optional: tell Claude your preferences">
-          Say things like "make my bits shorter", or add them in Settings under My preferences.
+        <Step n={4} title={t("Optional: tell Claude your preferences")}>
+          {t("Say things like \"make my bits shorter\", or add them in Settings under My preferences.")}
         </Step>
       </ol>
     </div>
@@ -77,9 +82,10 @@ function SetupPage() {
 }
 
 function Step({ n, title, children }: { n: number; title: string; children: React.ReactNode }) {
+  const { number } = useT();
   return (
     <li className="flex gap-4 rounded-2xl bg-card p-5 shadow-soft">
-      <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary font-semibold text-primary-foreground">{n}</span>
+      <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary font-semibold text-primary-foreground">{number(n)}</span>
       <div className="min-w-0 flex-1">
         <h2 className="font-semibold">{title}</h2>
         <div className="mt-1 text-sm text-muted-foreground">{children}</div>

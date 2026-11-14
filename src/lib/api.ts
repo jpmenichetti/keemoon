@@ -103,15 +103,17 @@ export async function fetchLibrary() {
 
 export async function fetchSettings() {
   const uid = await getUserId();
-  return check(await supabase.from("settings").select("*").eq("user_id", uid!).maybeSingle());
+  if (!uid) return null;
+  return check(await supabase.from("settings").select("*").eq("user_id", uid).maybeSingle());
 }
 
 export async function saveSettings(patch: Partial<Settings>) {
   const uid = await getUserId();
+  if (!uid) throw new Error("Not signed in");
   check(
     await supabase
       .from("settings")
-      .upsert({ ...patch, user_id: uid!, updated_at: new Date().toISOString() }),
+      .upsert({ ...patch, user_id: uid, updated_at: new Date().toISOString() }),
   );
 }
 

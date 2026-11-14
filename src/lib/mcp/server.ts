@@ -88,7 +88,7 @@ const tools: Tool[] = [
     readOnly: true,
     run: async (ctx) => {
       const s = await settingsOf(ctx);
-      return { timezone: s?.timezone ?? null, daily_run_time: s?.daily_run_time?.slice(0, 5) ?? null, default_research_window_months: s?.default_research_window_months ?? 3 };
+      return { ui_language: s?.ui_language ?? null, timezone: s?.timezone ?? null, daily_run_time: s?.daily_run_time?.slice(0, 5) ?? null, default_research_window_months: s?.default_research_window_months ?? 3 };
     },
   },
   {

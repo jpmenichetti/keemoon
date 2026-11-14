@@ -1,3 +1,4 @@
+import { useT, LanguageSwitcher } from "@/lib/i18n";
 import { createFileRoute, redirect, Outlet, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Home, CalendarDays, Library, Settings, Plug, Users, LogOut, Sprout, ScrollText } from "lucide-react";
@@ -37,24 +38,26 @@ const tabs = [
 ] as const;
 
 function AppShell() {
+  const { t, label } = useT();
   const gate = useGate();
   const signOut = useSignOut();
 
   if (gate.isLoading) {
-    return <div className="flex min-h-screen items-center justify-center text-muted-foreground">Loading…</div>;
+    return <div className="flex min-h-screen items-center justify-center text-muted-foreground">{t("Loading\u2026")}</div>;
   }
   if (!gate.data?.invited) {
     return (
       <div className="flex min-h-screen items-center justify-center px-6">
+        <div className="absolute right-4 top-4"><LanguageSwitcher /></div>
         <div className="max-w-sm text-center">
           <Sprout className="mx-auto size-10 text-primary" />
-          <h1 className="mt-4 text-3xl font-semibold">You're not invited yet</h1>
+          <h1 className="mt-4 text-3xl font-semibold">{t("You're not invited yet")}</h1>
           <p className="mt-3 text-muted-foreground">
-            Learning Agent is invite-only. Ask the owner to add{" "}
-            <span className="font-medium text-foreground">{gate.data?.email}</span> to the invite list, then sign in again.
+            {t("Learning Agent is invite-only. Ask the owner to add")}{" "}
+            <span className="font-medium text-foreground">{gate.data?.email}</span> {t("to the invite list, then sign in again.")}
           </p>
           <Button variant="outline" className="mt-6" onClick={signOut}>
-            <LogOut /> Sign out
+            <LogOut /> {t("Sign out")}
           </Button>
         </div>
       </div>
@@ -64,8 +67,8 @@ function AppShell() {
   return (
     <div className="min-h-screen pb-24 md:pb-10">
       <header className="sticky top-0 z-10 border-b border-border bg-background/90 backdrop-blur">
-        <div className="mx-auto flex h-14 max-w-2xl items-center gap-2 px-4">
-          <Link to="/home" className="flex items-center gap-2 font-serif text-lg font-semibold">
+        <div className="mx-auto flex min-h-14 max-w-4xl flex-wrap items-center gap-2 px-4 py-2">
+          <Link to="/home" className="flex items-center gap-2 font-serif text-base font-semibold">
             <Sprout className="size-5 text-primary" /> Learning Agent
           </Link>
           <nav className="ml-auto hidden items-center gap-1 md:flex">
@@ -76,27 +79,28 @@ function AppShell() {
                 className="rounded-md px-3 py-1.5 text-sm text-muted-foreground hover:text-foreground"
                 activeProps={{ className: "bg-secondary text-foreground" }}
               >
-                {t.label}
+                {label(t.label)}
               </Link>
             ))}
           </nav>
-          <div className="ml-auto flex items-center md:ml-2">
-            <Link to="/setup" className="rounded-md p-2 text-muted-foreground hover:text-foreground" aria-label="Connect Claude">
+          <div className="ml-auto flex shrink-0 items-center md:ml-2">
+            <LanguageSwitcher />
+            <Link to="/setup" className="rounded-md p-2 text-muted-foreground hover:text-foreground" aria-label={t("Connect Claude")}>
               <Plug className="size-4" />
             </Link>
             {gate.data.isOwner && (
-              <Link to="/invites" className="rounded-md p-2 text-muted-foreground hover:text-foreground" aria-label="Invites">
+              <Link to="/invites" className="rounded-md p-2 text-muted-foreground hover:text-foreground" aria-label={t("Invites")}>
                 <Users className="size-4" />
               </Link>
             )}
             {gate.data.isOwner && (
-              <Link to="/rules" className="rounded-md p-2 text-muted-foreground hover:text-foreground" aria-label="Rules">
+              <Link to="/rules" className="rounded-md p-2 text-muted-foreground hover:text-foreground" aria-label={t("Rules")}>
                 <ScrollText className="size-4" />
               </Link>
             )}
-            <button onClick={signOut} className="rounded-md p-2 text-muted-foreground hover:text-foreground" aria-label="Sign out">
+            <Button variant="ghost" size="icon" onClick={signOut} className="rounded-md p-2 text-muted-foreground hover:text-foreground" aria-label={t("Sign out")}>
               <LogOut className="size-4" />
-            </button>
+            </Button>
           </div>
         </div>
       </header>
@@ -113,7 +117,7 @@ function AppShell() {
               activeProps={{ className: "text-primary" }}
             >
               <t.icon className="size-5" />
-              {t.label}
+              {label(t.label)}
             </Link>
           ))}
         </div>

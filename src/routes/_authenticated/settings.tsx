@@ -1,3 +1,4 @@
+import { useT } from "@/lib/i18n";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
@@ -12,11 +13,12 @@ import { Label } from "@/components/ui/label";
 import { useGate } from "./route";
 
 export const Route = createFileRoute("/_authenticated/settings")({
-  head: () => ({ meta: [{ title: "Settings · Learning Agent" }, { name: "description", content: "Timezone, daily time and research window." }] }),
+  head: () => ({ meta: [{ title: "Settings · Learning Agent" }, { name: "description", content: "Timezone, daily time and research window." }, { property: "og:title", content: "Settings · Learning Agent" }, { property: "og:description", content: "Timezone, daily time and research window." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: SettingsPage,
 });
 
 function SettingsPage() {
+  const { t, label, date, number, dayLabel, errorMessage, language, setLanguage } = useT();
   const qc = useQueryClient();
   const gate = useGate();
   const q = useQuery({ queryKey: ["settings"], queryFn: fetchSettings });
@@ -35,45 +37,49 @@ function SettingsPage() {
 
   const act = async (fn: () => Promise<unknown>, msg: string) => {
     setBusy(true);
-    try { await fn(); toast.success(msg); qc.invalidateQueries(); } catch (e) { toast.error((e as Error).message); }
+    try { await fn(); toast.success(msg); qc.invalidateQueries(); } catch (e) { toast.error(errorMessage(e)); }
     setBusy(false);
   };
 
   return (
     <div>
-      <PageTitle title="Settings" />
+      <PageTitle title={t("Settings")} />
       <form
         className="space-y-5 rounded-2xl bg-card p-5 shadow-soft"
-        onSubmit={(e) => { e.preventDefault(); act(() => saveSettings({ timezone: tz || null, daily_run_time: time || null, default_research_window_months: months }), "Settings saved"); }}
+        onSubmit={(e) => { e.preventDefault(); act(() => saveSettings({ timezone: tz || null, daily_run_time: time || null, default_research_window_months: months }), t("Settings saved")); }}
       >
         <div className="space-y-1.5">
-          <Label htmlFor="tz">Timezone</Label>
+          <Label htmlFor="ui-language">{t("UI language")}</Label>
+          <select id="ui-language" value={language} onChange={(e) => void setLanguage(e.target.value as "en" | "es")} className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"><option value="en">{t("English")}</option><option value="es">{t("Spanish")}</option></select>
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="tz">{t("Timezone")}</Label>
           <select id="tz" value={tz} onChange={(e) => setTz(e.target.value)} className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm">
             {zones.map((z) => <option key={z} value={z}>{z}</option>)}
           </select>
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="time">Daily run time</Label>
+          <Label htmlFor="time">{t("Daily run time")}</Label>
           <Input id="time" type="time" value={time} onChange={(e) => setTime(e.target.value)} />
-          <p className="text-xs text-muted-foreground">When Claude should prepare your daily bit.</p>
+          <p className="text-xs text-muted-foreground">{t("When Claude should prepare your daily bit.")}</p>
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="months">Default research window (months)</Label>
+          <Label htmlFor="months">{t("Default research window (months)")}</Label>
           <Input id="months" type="number" min={1} max={36} value={months} onChange={(e) => setMonths(Number(e.target.value))} />
-          <p className="text-xs text-muted-foreground">How recent sources should be for research bits.</p>
+          <p className="text-xs text-muted-foreground">{t("How recent sources should be for research bits.")}</p>
         </div>
-        <Button type="submit" disabled={busy}>Save</Button>
+        <Button type="submit" disabled={busy}>{t("Save")}</Button>
       </form>
 
       <Preferences />
 
       {gate.data?.isOwner && (
         <section className="mt-8 rounded-2xl border border-dashed border-border p-5">
-          <h2 className="text-lg font-semibold">Demo data</h2>
-          <p className="mt-1 text-sm text-muted-foreground">Load a sample "Surgical robotics fundamentals" month to try the dashboard.</p>
+          <h2 className="text-lg font-semibold">{t("Demo data")}</h2>
+          <p className="mt-1 text-sm text-muted-foreground">{t("Load a sample \"Surgical robotics fundamentals\" month to try the dashboard.")}</p>
           <div className="mt-4 flex flex-wrap gap-2">
-            <Button variant="outline" disabled={busy} onClick={() => act(loadDemoPlan, "Demo plan loaded")}>Load demo plan</Button>
-            <Button variant="ghost" disabled={busy} onClick={() => act(deleteDemoPlans, "Demo plan deleted")}>Delete demo plan</Button>
+            <Button variant="outline" disabled={busy} onClick={() => act(loadDemoPlan, t("Demo plan loaded"))}>{t("Load demo plan")}</Button>
+            <Button variant="ghost" disabled={busy} onClick={() => act(deleteDemoPlans, t("Demo plan deleted"))}>{t("Delete demo plan")}</Button>
           </div>
         </section>
       )}
@@ -82,41 +88,42 @@ function SettingsPage() {
 }
 
 function Preferences() {
+  const { t, label, errorMessage } = useT();
   const qc = useQueryClient();
   const q = useQuery({ queryKey: ["preferences"], queryFn: fetchPreferences });
   const [text, setText] = useState("");
   const [editing, setEditing] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
   const run = async (fn: () => Promise<void>, msg: string) => {
-    try { await fn(); toast.success(msg); qc.invalidateQueries({ queryKey: ["preferences"] }); } catch (e) { toast.error((e as Error).message); }
+    try { await fn(); toast.success(msg); qc.invalidateQueries({ queryKey: ["preferences"] }); } catch (e) { toast.error(errorMessage(e)); }
   };
   return (
     <section className="mt-8 rounded-2xl bg-card p-5 shadow-soft">
-      <h2 className="text-lg font-semibold">My preferences</h2>
-      <p className="mt-1 text-sm text-muted-foreground">You can also just tell Claude, e.g. 'from now on, make my bits shorter'.</p>
+      <h2 className="text-lg font-semibold">{t("My preferences")}</h2>
+      <p className="mt-1 text-sm text-muted-foreground">{t("You can also just tell Claude, e.g. 'from now on, make my bits shorter'.")}</p>
       <ul className="mt-4 divide-y divide-border">
         {(q.data ?? []).map((p) => (
           <li key={p.id} className="flex items-center gap-2 py-2">
             {editing === p.id ? (
               <>
-                <Input value={draft} onChange={(e) => setDraft(e.target.value)} className="flex-1" aria-label="Edit preference" />
-                <Button size="icon" variant="ghost" aria-label="Save" disabled={!draft.trim()} onClick={() => run(async () => { await updatePreference(p.id, draft); setEditing(null); }, "Preference updated")}><Check /></Button>
-                <Button size="icon" variant="ghost" aria-label="Cancel" onClick={() => setEditing(null)}><X /></Button>
+                <Input value={draft} onChange={(e) => setDraft(e.target.value)} className="flex-1" aria-label={t("Edit preference")} />
+                <Button size="icon" variant="ghost" aria-label={t("Save")} disabled={!draft.trim()} onClick={() => run(async () => { await updatePreference(p.id, draft); setEditing(null); }, t("Preference updated"))}><Check /></Button>
+                <Button size="icon" variant="ghost" aria-label={t("Cancel")} onClick={() => setEditing(null)}><X /></Button>
               </>
             ) : (
               <>
                 <span className="flex-1 text-sm">{p.text}</span>
-                <Button size="icon" variant="ghost" aria-label={`Edit ${p.text}`} onClick={() => { setEditing(p.id); setDraft(p.text); }}><Pencil /></Button>
-                <Button size="icon" variant="ghost" aria-label={`Delete ${p.text}`} onClick={() => run(() => removePreference(p.id), "Preference deleted")}><Trash2 /></Button>
+                <Button size="icon" variant="ghost" aria-label={`${t("Edit")} ${p.text}`} onClick={() => { setEditing(p.id); setDraft(p.text); }}><Pencil /></Button>
+                <Button size="icon" variant="ghost" aria-label={`${t("Delete")} ${p.text}`} onClick={() => run(() => removePreference(p.id), t("Preference deleted"))}><Trash2 /></Button>
               </>
             )}
           </li>
         ))}
-        {q.data?.length === 0 && <li className="py-2 text-sm text-muted-foreground">No preferences yet.</li>}
+        {q.data?.length === 0 && <li className="py-2 text-sm text-muted-foreground">{t("No preferences yet.")}</li>}
       </ul>
-      <form className="mt-3 flex gap-2" onSubmit={(e) => { e.preventDefault(); if (text.trim()) run(async () => { await addPreference(text); setText(""); }, "Preference added"); }}>
-        <Input placeholder="e.g. Assume I'm a beginner" value={text} onChange={(e) => setText(e.target.value)} maxLength={300} />
-        <Button type="submit">Add</Button>
+      <form className="mt-3 flex gap-2" onSubmit={(e) => { e.preventDefault(); if (text.trim()) run(async () => { await addPreference(text); setText(""); }, t("Preference added")); }}>
+        <Input placeholder={t("e.g. Assume I'm a beginner")} value={text} onChange={(e) => setText(e.target.value)} maxLength={300} />
+        <Button type="submit">{t("Add")}</Button>
       </form>
     </section>
   );

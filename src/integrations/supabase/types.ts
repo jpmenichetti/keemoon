@@ -245,6 +245,7 @@ export type Database = {
           daily_run_time: string | null
           default_research_window_months: number
           timezone: string | null
+          ui_language: string | null
           updated_at: string
           user_id: string
         }
@@ -252,6 +253,7 @@ export type Database = {
           daily_run_time?: string | null
           default_research_window_months?: number
           timezone?: string | null
+          ui_language?: string | null
           updated_at?: string
           user_id: string
         }
@@ -259,6 +261,7 @@ export type Database = {
           daily_run_time?: string | null
           default_research_window_months?: number
           timezone?: string | null
+          ui_language?: string | null
           updated_at?: string
           user_id?: string
         }

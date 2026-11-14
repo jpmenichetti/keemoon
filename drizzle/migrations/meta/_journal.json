@@ -22,6 +22,13 @@
       "when": 1794661770140,
       "tag": "0002_rules_and_preferences",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1794662607709,
+      "tag": "0003_settings_ui_language",
+      "breakpoints": true
     }
   ]
 }
