@@ -1,4 +1,7 @@
 - [x] Translate interface labels, feedback and formatting; preserve authored content.
 - [x] Save and synchronize UI language; expose it to MCP and update the starting guide.
 - [x] Verify signed-out persistence and mobile layout; remove temporary test data.
-- [ ] Signed-in browser verification is blocked: temporary-account session minting requires unavailable approval; Google-only auth prevents password testing. Language synchronization is covered by unit tests.
+- [x] Add atomic queue, pause/resume, cancellation and automatic Monday activation.
+- [x] Add bilingual Home and Library controls and update stored Claude rules.
+- [x] Test transitions and limits with a temporary account and clean up.
+- [ ] Signed-in button verification is blocked because approval to sign in as the temporary account is unavailable.

@@ -5,7 +5,9 @@ import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { fetchSettings, saveSettings, fetchPreferences, addPreference, updatePreference, removePreference } from "@/lib/api";
 import { Pencil, Trash2, Check, X } from "lucide-react";
-import { loadDemoPlan, deleteDemoPlans } from "@/lib/demo";
+import { loadDemoPlan } from "@/lib/demo";
+import { useServerFn } from "@tanstack/react-start";
+import { changePlan } from "@/lib/plan-lifecycle.functions";
 import { PageTitle } from "@/components/app/bits";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -20,6 +22,7 @@ export const Route = createFileRoute("/_authenticated/settings")({
 function SettingsPage() {
   const { t, label, date, number, dayLabel, errorMessage, language, setLanguage } = useT();
   const qc = useQueryClient();
+  const change = useServerFn(changePlan);
   const gate = useGate();
   const q = useQuery({ queryKey: ["settings"], queryFn: fetchSettings });
   const [tz, setTz] = useState("");
@@ -79,7 +82,7 @@ function SettingsPage() {
           <p className="mt-1 text-sm text-muted-foreground">{t("Load a sample \"Surgical robotics fundamentals\" month to try the dashboard.")}</p>
           <div className="mt-4 flex flex-wrap gap-2">
             <Button variant="outline" disabled={busy} onClick={() => act(loadDemoPlan, t("Demo plan loaded"))}>{t("Load demo plan")}</Button>
-            <Button variant="ghost" disabled={busy} onClick={() => act(deleteDemoPlans, t("Demo plan deleted"))}>{t("Delete demo plan")}</Button>
+            <Button variant="ghost" disabled={busy} onClick={() => act(() => change({ data: { action: "delete_demo" } }), t("Demo plan deleted"))}>{t("Delete demo plan")}</Button>
           </div>
         </section>
       )}

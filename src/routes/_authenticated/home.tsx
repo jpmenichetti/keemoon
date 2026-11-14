@@ -2,7 +2,13 @@ import { useT } from "@/lib/i18n";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Flame, ArrowRight, MessageCircle } from "lucide-react";
-import { fetchPlanFull, fetchAllDoneDates } from "@/lib/api";
+import { fetchPlanFull, fetchAllDoneDates, fetchQueuedPlan } from "@/lib/api";
+import { useServerFn } from "@tanstack/react-start";
+import { useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
+import { toast } from "sonner";
+import { changePlan } from "@/lib/plan-lifecycle.functions";
+import { Button } from "@/components/ui/button";
 import { computeStreak, nextBit } from "@/lib/streak";
 import { TypeIcon, StatusBadge } from "@/components/app/bits";
 import { Progress } from "@/components/ui/progress";
@@ -13,7 +19,11 @@ export const Route = createFileRoute("/_authenticated/home")({
 });
 
 function HomePage() {
-  const { t, label, number, dayLabel } = useT();
+  const { t, label, number, dayLabel, errorMessage } = useT();
+  const queued = useQuery({ queryKey: ["queuedPlan"], queryFn: fetchQueuedPlan });
+  const change = useServerFn(changePlan);
+  const qc = useQueryClient();
+  const [busy, setBusy] = useState(false);
   const plan = useQuery({ queryKey: ["plan", "active"], queryFn: () => fetchPlanFull() });
   const dates = useQuery({ queryKey: ["doneDates"], queryFn: fetchAllDoneDates });
 
@@ -38,6 +48,12 @@ function HomePage() {
   const next = nextBit(bits);
   const skipped = bits.filter((b) => b.status === "skipped" && b.id !== next?.id);
   const streak = computeStreak(dates.data ?? []);
+  const cancel = async () => {
+    setBusy(true);
+    try { await change({ data: { action: "cancel_queue" } }); await qc.invalidateQueries(); toast.success(t("Queued plan canceled")); }
+    catch (e) { toast.error(errorMessage(e)); }
+    finally { setBusy(false); }
+  };
 
   return (
     <div className="space-y-8">
@@ -84,6 +100,18 @@ function HomePage() {
           <p className="rounded-2xl bg-card p-5 text-muted-foreground shadow-soft">{t("All bits are done. Time for the final review in Claude.")}</p>
         )}
       </section>
+
+      {queued.data && <section>
+        <h2 className="mb-3 text-lg font-semibold">{t("Next plan")}</h2>
+        <div className="rounded-lg border border-border bg-card p-5 shadow-soft">
+          <Link to="/plan" search={{ id: queued.data.id }} className="text-xl font-semibold hover:text-primary">{queued.data.is_demo ? label(queued.data.topic) : queued.data.topic}</Link>
+          {queued.data.goal && <p className="mt-2 text-muted-foreground">{queued.data.is_demo ? label(queued.data.goal) : queued.data.goal}</p>}
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+            <p className="text-sm text-muted-foreground">{t("Starts when the current plan is completed")}</p>
+            <Button variant="outline" disabled={busy} onClick={() => void cancel()}>{t("Cancel")}</Button>
+          </div>
+        </div>
+      </section>}
 
       {skipped.length > 0 && (
         <section>

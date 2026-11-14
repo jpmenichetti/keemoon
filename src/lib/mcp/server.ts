@@ -6,6 +6,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { computeStreak, nextBit } from "@/lib/streak";
 import { sha256Hex } from "./keys";
+import { transitionPlan } from "@/lib/plan-lifecycle";
 
 type DB = SupabaseClient<Database>;
 type Ctx = { db: DB; userId: string };
@@ -17,6 +18,7 @@ const INSTRUCTIONS = [
   "Learning Agent is a personal app for learning one topic per month in small daily bits (4 weeks, Mon-Fri lessons plus a Saturday review). You plan the month and write each bit; the user reads them in this chat and in the app.",
   "When the user says 'start a new learning month' (or similar), call get_guide('start_month') and follow it.",
   "For a daily bit, always start with get_next_bit and follow the writing_rules it returns.",
+  "Users can queue their next plan, pause the current plan, and resume a paused or abandoned plan; confirm any change to the current plan first.",
   "The user's preferences (returned as user_preferences) override the base rules, except the core rules.",
   "When the user states a lasting preference about their bits (e.g. 'from now on, make my bits shorter'), save it with add_preference and confirm in one line. One-off requests are not preferences.",
 ].join(" ");
@@ -123,7 +125,7 @@ const tools: Tool[] = [
   },
   {
     name: "create_plan",
-    description: "Create a new active 4-week learning plan (typically 6 bits per week: Mon-Fri daily bits and a Saturday review). Call after agreeing topic, goal and outline with the user when they say 'start a new learning month'. Write all titles/objectives in the plan's language. Fails if another plan is active unless replace_active is true (the old one becomes abandoned).",
+    description: "Create an active or queued 4-week learning plan (typically 6 bits per week: Mon-Fri daily bits and a Saturday review). Call after agreeing topic, goal and outline with the user when they say 'start a new learning month'. Write all titles/objectives in the plan's language. Use mode queue to schedule the next topic; confirm replace_queued to replace a queued plan. To start now, confirm replace_active and choose current_action pause or abandon (default).",
     schema: z.object({
       topic: z.string().min(1),
       goal: z.string().min(1),
@@ -131,6 +133,9 @@ const tools: Tool[] = [
       start_date: date,
       research_window_months: months.optional(),
       replace_active: z.boolean().optional(),
+      mode: z.enum(["activate", "queue"]).optional(),
+      replace_queued: z.boolean().optional(),
+      current_action: z.enum(["abandon", "pause"]).optional(),
       weeks: z.array(z.object({
         number: z.number().int().min(1).max(4),
         title: z.string().min(1),
@@ -147,33 +152,7 @@ const tools: Tool[] = [
     run: async (ctx, a) => {
       const nums = a.weeks.map((w: { number: number }) => w.number);
       if (new Set(nums).size !== nums.length) throw new ToolError("Week numbers must be unique.");
-      const active = must(await ctx.db.from("plans").select("id, topic").eq("user_id", ctx.userId).eq("status", "active").maybeSingle());
-      if (active && !a.replace_active) throw new ToolError(`An active plan already exists ("${active.topic}", id ${active.id}). Ask the user, then call again with replace_active: true to abandon it.`);
-      if (active) must(await ctx.db.from("plans").update({ status: "abandoned" }).eq("id", active.id).eq("user_id", ctx.userId));
-      const end = new Date(a.start_date + "T00:00:00Z");
-      end.setUTCDate(end.getUTCDate() + 27);
-      const plan = must(await ctx.db.from("plans").insert({
-        user_id: ctx.userId, topic: a.topic, goal: a.goal, language: a.language, status: "active",
-        research_window_months: a.research_window_months ?? null, start_date: a.start_date, end_date: end.toISOString().slice(0, 10),
-      }).select("id").single())!;
-      try {
-        let position = 0;
-        const weeks = [...a.weeks].sort((x: { number: number }, y: { number: number }) => x.number - y.number);
-        for (const w of weeks) {
-          const week = must(await ctx.db.from("weeks").insert({ plan_id: plan.id, number: w.number, title: w.title, goal: w.goal ?? null }).select("id").single())!;
-          const rows = w.bits.map((b: any, i: number) => ({
-            plan_id: plan.id, week_id: week.id, position: ++position, day_label: `Week ${w.number} · Day ${i + 1}`,
-            type: b.type, practice_format: b.practice_format ?? null, title: b.title, objective: b.objective ?? null,
-            research_window_months: b.research_window_months ?? null,
-          }));
-          must(await ctx.db.from("bits").insert(rows));
-        }
-      } catch (e) {
-        await ctx.db.from("plans").delete().eq("id", plan.id).eq("user_id", ctx.userId);
-        if (active) await ctx.db.from("plans").update({ status: "active" }).eq("id", active.id).eq("user_id", ctx.userId);
-        throw e;
-      }
-      return { plan_id: plan.id };
+      return transitionPlan(ctx.db, ctx.userId, "create", a);
     },
   },
   {
@@ -319,10 +298,26 @@ const tools: Tool[] = [
     description: "Save the end-of-month final review (markdown, in the plan's language) and mark the plan completed. Call after the last bits are done and you've written the review with the user.",
     schema: z.object({ plan_id: uuid, content: z.string().min(1) }),
     run: async (ctx, a) => {
-      const plan = await ownedPlan(ctx, a.plan_id);
-      must(await ctx.db.from("plans").update({ final_review: a.content, status: "completed" }).eq("id", plan.id).eq("user_id", ctx.userId));
-      return { ok: true };
+      return transitionPlan(ctx.db, ctx.userId, "final_review", a);
     },
+  },
+  {
+    name: "cancel_queued_plan",
+    description: "Delete the user's queued plan and its weeks/bits after the user asks to cancel it. Does not change the active plan.",
+    schema: z.object({}),
+    run: (ctx) => transitionPlan(ctx.db, ctx.userId, "cancel_queue"),
+  },
+  {
+    name: "pause_plan",
+    description: "Pause a plan (default active), preserving progress. Confirm first: any queued plan activates automatically with a Monday start date.",
+    schema: z.object({ plan_id: uuid.optional() }),
+    run: (ctx, a) => transitionPlan(ctx.db, ctx.userId, "pause", a),
+  },
+  {
+    name: "resume_plan",
+    description: "Resume a paused or abandoned plan with existing progress. If another plan is active, confirm pausing it and set pause_current true. Leaves the queued plan untouched.",
+    schema: z.object({ plan_id: uuid, pause_current: z.boolean().optional() }),
+    run: (ctx, a) => transitionPlan(ctx.db, ctx.userId, "resume", a),
   },
   {
     name: "get_guide",

@@ -95,8 +95,8 @@ export async function fetchLibrary() {
   return check(
     await supabase
       .from("plans")
-      .select("*")
-      .in("status", ["completed", "abandoned"])
+      .select("*, bits(status)")
+      .in("status", ["completed", "abandoned", "paused"])
       .order("created_at", { ascending: false }),
   );
 }
@@ -147,4 +147,8 @@ export async function updatePreference(id: string, text: string) {
 }
 export async function removePreference(id: string) {
   check(await supabase.from("user_preferences").delete().eq("id", id));
+}
+
+export async function fetchQueuedPlan() {
+  return check(await supabase.from("plans").select("*").eq("status", "queued").maybeSingle());
 }

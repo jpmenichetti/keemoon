@@ -381,6 +381,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      activate_queued_plan: { Args: { _user_id: string }; Returns: Json }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -391,6 +392,10 @@ export type Database = {
       is_invited: { Args: never; Returns: boolean }
       owns_bit: { Args: { _bit_id: string }; Returns: boolean }
       owns_plan: { Args: { _plan_id: string }; Returns: boolean }
+      plan_lifecycle: {
+        Args: { _action: string; _args?: Json; _user_id: string }
+        Returns: Json
+      }
     }
     Enums: {
       app_role: "owner" | "member"
@@ -402,7 +407,13 @@ export type Database = {
         | "practice_attempt"
         | "quick_check_answer"
         | "takeaway"
-      plan_status: "draft" | "active" | "completed" | "abandoned"
+      plan_status:
+        | "draft"
+        | "active"
+        | "completed"
+        | "abandoned"
+        | "queued"
+        | "paused"
       practice_format: "question" | "reflection" | "challenge"
     }
     CompositeTypes: {
@@ -541,7 +552,14 @@ export const Constants = {
         "quick_check_answer",
         "takeaway",
       ],
-      plan_status: ["draft", "active", "completed", "abandoned"],
+      plan_status: [
+        "draft",
+        "active",
+        "completed",
+        "abandoned",
+        "queued",
+        "paused",
+      ],
       practice_format: ["question", "reflection", "challenge"],
     },
   },

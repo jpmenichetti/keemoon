@@ -163,7 +163,3 @@ export async function loadDemoPlan() {
   return plan.id;
 }
 
-export async function deleteDemoPlans() {
-  const { error } = await supabase.from("plans").delete().eq("is_demo", true);
-  if (error) throw error;
-}
