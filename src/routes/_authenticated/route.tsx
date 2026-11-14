@@ -1,6 +1,6 @@
 import { createFileRoute, redirect, Outlet, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Home, CalendarDays, Library, Settings, Plug, Users, LogOut, Sprout } from "lucide-react";
+import { Home, CalendarDays, Library, Settings, Plug, Users, LogOut, Sprout, ScrollText } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { fetchGate } from "@/lib/api";
 import { Button } from "@/components/ui/button";
@@ -87,6 +87,11 @@ function AppShell() {
             {gate.data.isOwner && (
               <Link to="/invites" className="rounded-md p-2 text-muted-foreground hover:text-foreground" aria-label="Invites">
                 <Users className="size-4" />
+              </Link>
+            )}
+            {gate.data.isOwner && (
+              <Link to="/rules" className="rounded-md p-2 text-muted-foreground hover:text-foreground" aria-label="Rules">
+                <ScrollText className="size-4" />
               </Link>
             )}
             <button onClick={signOut} className="rounded-md p-2 text-muted-foreground hover:text-foreground" aria-label="Sign out">

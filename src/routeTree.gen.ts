@@ -15,6 +15,7 @@ import { Route as AuthenticatedHomeRouteImport } from './routes/_authenticated/h
 import { Route as AuthenticatedInvitesRouteImport } from './routes/_authenticated/invites'
 import { Route as AuthenticatedLibraryRouteImport } from './routes/_authenticated/library'
 import { Route as AuthenticatedPlanRouteImport } from './routes/_authenticated/plan'
+import { Route as AuthenticatedRulesRouteImport } from './routes/_authenticated/rules'
 import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
 import { Route as AuthenticatedSetupRouteImport } from './routes/_authenticated/setup'
 import { Route as ApiMcpRouteImport } from './routes/api/mcp'
@@ -49,6 +50,11 @@ const AuthenticatedPlanRoute = AuthenticatedPlanRouteImport.update({
   path: '/plan',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedRulesRoute = AuthenticatedRulesRouteImport.update({
+  id: '/rules',
+  path: '/rules',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedSettingsRoute = AuthenticatedSettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
@@ -76,6 +82,7 @@ export interface FileRoutesByFullPath {
   '/invites': typeof AuthenticatedInvitesRoute
   '/library': typeof AuthenticatedLibraryRoute
   '/plan': typeof AuthenticatedPlanRoute
+  '/rules': typeof AuthenticatedRulesRoute
   '/settings': typeof AuthenticatedSettingsRoute
   '/setup': typeof AuthenticatedSetupRoute
   '/api/mcp': typeof ApiMcpRoute
@@ -87,6 +94,7 @@ export interface FileRoutesByTo {
   '/invites': typeof AuthenticatedInvitesRoute
   '/library': typeof AuthenticatedLibraryRoute
   '/plan': typeof AuthenticatedPlanRoute
+  '/rules': typeof AuthenticatedRulesRoute
   '/settings': typeof AuthenticatedSettingsRoute
   '/setup': typeof AuthenticatedSetupRoute
   '/api/mcp': typeof ApiMcpRoute
@@ -100,6 +108,7 @@ export interface FileRoutesById {
   '/_authenticated/invites': typeof AuthenticatedInvitesRoute
   '/_authenticated/library': typeof AuthenticatedLibraryRoute
   '/_authenticated/plan': typeof AuthenticatedPlanRoute
+  '/_authenticated/rules': typeof AuthenticatedRulesRoute
   '/_authenticated/settings': typeof AuthenticatedSettingsRoute
   '/_authenticated/setup': typeof AuthenticatedSetupRoute
   '/api/mcp': typeof ApiMcpRoute
@@ -113,6 +122,7 @@ export interface FileRouteTypes {
     | '/invites'
     | '/library'
     | '/plan'
+    | '/rules'
     | '/settings'
     | '/setup'
     | '/api/mcp'
@@ -124,6 +134,7 @@ export interface FileRouteTypes {
     | '/invites'
     | '/library'
     | '/plan'
+    | '/rules'
     | '/settings'
     | '/setup'
     | '/api/mcp'
@@ -136,6 +147,7 @@ export interface FileRouteTypes {
     | '/_authenticated/invites'
     | '/_authenticated/library'
     | '/_authenticated/plan'
+    | '/_authenticated/rules'
     | '/_authenticated/settings'
     | '/_authenticated/setup'
     | '/api/mcp'
@@ -192,6 +204,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedPlanRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/rules': {
+      id: '/_authenticated/rules'
+      path: '/rules'
+      fullPath: '/rules'
+      preLoaderRoute: typeof AuthenticatedRulesRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/settings': {
       id: '/_authenticated/settings'
       path: '/settings'
@@ -228,6 +247,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedInvitesRoute: typeof AuthenticatedInvitesRoute
   AuthenticatedLibraryRoute: typeof AuthenticatedLibraryRoute
   AuthenticatedPlanRoute: typeof AuthenticatedPlanRoute
+  AuthenticatedRulesRoute: typeof AuthenticatedRulesRoute
   AuthenticatedSettingsRoute: typeof AuthenticatedSettingsRoute
   AuthenticatedSetupRoute: typeof AuthenticatedSetupRoute
   AuthenticatedBitsIdRoute: typeof AuthenticatedBitsIdRoute
@@ -238,6 +258,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedInvitesRoute: AuthenticatedInvitesRoute,
   AuthenticatedLibraryRoute: AuthenticatedLibraryRoute,
   AuthenticatedPlanRoute: AuthenticatedPlanRoute,
+  AuthenticatedRulesRoute: AuthenticatedRulesRoute,
   AuthenticatedSettingsRoute: AuthenticatedSettingsRoute,
   AuthenticatedSetupRoute: AuthenticatedSetupRoute,
   AuthenticatedBitsIdRoute: AuthenticatedBitsIdRoute,

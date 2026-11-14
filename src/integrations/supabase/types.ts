@@ -219,6 +219,27 @@ export type Database = {
         }
         Relationships: []
       }
+      rules: {
+        Row: {
+          content: string
+          key: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          content?: string
+          key: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          content?: string
+          key?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       settings: {
         Row: {
           daily_run_time: string | null
@@ -280,6 +301,27 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      user_preferences: {
+        Row: {
+          created_at: string
+          id: string
+          text: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          text: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          text?: string
+          user_id?: string
+        }
+        Relationships: []
       }
       user_roles: {
         Row: {

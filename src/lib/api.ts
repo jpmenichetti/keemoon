@@ -125,3 +125,24 @@ export async function addInvite(email: string) {
 export async function removeInvite(id: string) {
   check(await supabase.from("invites").delete().eq("id", id));
 }
+
+export async function fetchRules() {
+  return check(await supabase.from("rules").select("*").order("key"));
+}
+export async function saveRule(key: string, title: string, content: string) {
+  check(await supabase.from("rules").update({ title, content, updated_at: new Date().toISOString() }).eq("key", key));
+}
+
+export async function fetchPreferences() {
+  return check(await supabase.from("user_preferences").select("*").order("created_at"));
+}
+export async function addPreference(text: string) {
+  const uid = await getUserId();
+  check(await supabase.from("user_preferences").insert({ user_id: uid!, text: text.trim() }));
+}
+export async function updatePreference(id: string, text: string) {
+  check(await supabase.from("user_preferences").update({ text: text.trim() }).eq("id", id));
+}
+export async function removePreference(id: string) {
+  check(await supabase.from("user_preferences").delete().eq("id", id));
+}

@@ -2,7 +2,8 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { fetchSettings, saveSettings } from "@/lib/api";
+import { fetchSettings, saveSettings, fetchPreferences, addPreference, updatePreference, removePreference } from "@/lib/api";
+import { Pencil, Trash2, Check, X } from "lucide-react";
 import { loadDemoPlan, deleteDemoPlans } from "@/lib/demo";
 import { PageTitle } from "@/components/app/bits";
 import { Button } from "@/components/ui/button";
@@ -64,6 +65,8 @@ function SettingsPage() {
         <Button type="submit" disabled={busy}>Save</Button>
       </form>
 
+      <Preferences />
+
       {gate.data?.isOwner && (
         <section className="mt-8 rounded-2xl border border-dashed border-border p-5">
           <h2 className="text-lg font-semibold">Demo data</h2>
@@ -75,5 +78,46 @@ function SettingsPage() {
         </section>
       )}
     </div>
+  );
+}
+
+function Preferences() {
+  const qc = useQueryClient();
+  const q = useQuery({ queryKey: ["preferences"], queryFn: fetchPreferences });
+  const [text, setText] = useState("");
+  const [editing, setEditing] = useState<string | null>(null);
+  const [draft, setDraft] = useState("");
+  const run = async (fn: () => Promise<void>, msg: string) => {
+    try { await fn(); toast.success(msg); qc.invalidateQueries({ queryKey: ["preferences"] }); } catch (e) { toast.error((e as Error).message); }
+  };
+  return (
+    <section className="mt-8 rounded-2xl bg-card p-5 shadow-soft">
+      <h2 className="text-lg font-semibold">My preferences</h2>
+      <p className="mt-1 text-sm text-muted-foreground">You can also just tell Claude, e.g. 'from now on, make my bits shorter'.</p>
+      <ul className="mt-4 divide-y divide-border">
+        {(q.data ?? []).map((p) => (
+          <li key={p.id} className="flex items-center gap-2 py-2">
+            {editing === p.id ? (
+              <>
+                <Input value={draft} onChange={(e) => setDraft(e.target.value)} className="flex-1" aria-label="Edit preference" />
+                <Button size="icon" variant="ghost" aria-label="Save" disabled={!draft.trim()} onClick={() => run(async () => { await updatePreference(p.id, draft); setEditing(null); }, "Preference updated")}><Check /></Button>
+                <Button size="icon" variant="ghost" aria-label="Cancel" onClick={() => setEditing(null)}><X /></Button>
+              </>
+            ) : (
+              <>
+                <span className="flex-1 text-sm">{p.text}</span>
+                <Button size="icon" variant="ghost" aria-label={`Edit ${p.text}`} onClick={() => { setEditing(p.id); setDraft(p.text); }}><Pencil /></Button>
+                <Button size="icon" variant="ghost" aria-label={`Delete ${p.text}`} onClick={() => run(() => removePreference(p.id), "Preference deleted")}><Trash2 /></Button>
+              </>
+            )}
+          </li>
+        ))}
+        {q.data?.length === 0 && <li className="py-2 text-sm text-muted-foreground">No preferences yet.</li>}
+      </ul>
+      <form className="mt-3 flex gap-2" onSubmit={(e) => { e.preventDefault(); if (text.trim()) run(async () => { await addPreference(text); setText(""); }, "Preference added"); }}>
+        <Input placeholder="e.g. Assume I'm a beginner" value={text} onChange={(e) => setText(e.target.value)} maxLength={300} />
+        <Button type="submit">Add</Button>
+      </form>
+    </section>
   );
 }

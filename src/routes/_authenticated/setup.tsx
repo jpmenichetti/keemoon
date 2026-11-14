@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { Copy, Download, KeyRound, ShieldAlert } from "lucide-react";
+import { Copy, KeyRound, ShieldAlert } from "lucide-react";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -62,22 +62,14 @@ function SetupPage() {
         <Step n={1} title="Your personal connector URL">
           <ConnectorUrl />
         </Step>
-        <Step n={2} title="Add it as a custom connector in Claude">
+        <Step n={2} title="In Claude, add it as a custom connector">
           In Claude, open Settings → Connectors → Add custom connector, give it a name like "Learning Agent", and paste your URL.
         </Step>
-        <Step n={3} title="Save the two Claude skills">
-          <div className="mt-2 flex flex-wrap gap-2">
-            <Button size="sm" variant="outline" asChild>
-              <a href="/skills/start-learning-month.zip" download><Download /> Planner skill</a>
-            </Button>
-            <Button size="sm" variant="outline" asChild>
-              <a href="/skills/daily-learning-bit.zip" download><Download /> Daily tutor skill</a>
-            </Button>
-          </div>
-          <p className="mt-2 text-xs text-muted-foreground">In Claude, go to the Skills section in Settings and upload each zip.</p>
+        <Step n={3} title='In any Claude chat, say "start a new learning month"'>
+          Claude will ask your time zone and daily time, build your plan with you and create your daily scheduled task.
         </Step>
-        <Step n={4} title='Say "start a new learning month"'>
-          Claude will ask about your topic and goal, build a 4-week plan, and it will appear here.
+        <Step n={4} title="Optional: tell Claude your preferences">
+          Say things like "make my bits shorter", or add them in Settings under My preferences.
         </Step>
       </ol>
     </div>

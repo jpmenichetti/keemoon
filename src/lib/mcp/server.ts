@@ -13,6 +13,14 @@ type Ctx = { db: DB; userId: string };
 const SUPPORTED = ["2025-06-18", "2025-03-26"];
 const SERVER_INFO = { name: "learning-agent", version: "1.0.0" };
 
+const INSTRUCTIONS = [
+  "Learning Agent is a personal app for learning one topic per month in small daily bits (4 weeks, Mon-Fri lessons plus a Saturday review). You plan the month and write each bit; the user reads them in this chat and in the app.",
+  "When the user says 'start a new learning month' (or similar), call get_guide('start_month') and follow it.",
+  "For a daily bit, always start with get_next_bit and follow the writing_rules it returns.",
+  "The user's preferences (returned as user_preferences) override the base rules, except the core rules.",
+  "When the user states a lasting preference about their bits (e.g. 'from now on, make my bits shorter'), save it with add_preference and confirm in one line. One-off requests are not preferences.",
+].join(" ");
+
 class ToolError extends Error {}
 
 function must<T>(r: { data: T; error: { message: string } | null }): T {
@@ -50,6 +58,17 @@ function todayIn(tz: string | null | undefined) {
 async function userDoneDates(ctx: Ctx) {
   const rows = must(await ctx.db.from("bits").select("completed_at, plans!inner(user_id)").eq("plans.user_id", ctx.userId).not("completed_at", "is", null));
   return (rows ?? []).map((r) => r.completed_at);
+}
+
+async function rulesMap(ctx: Ctx) {
+  const rows = must(await ctx.db.from("rules").select("key, title, content")) ?? [];
+  return new Map(rows.map((r) => [r.key, r]));
+}
+function joinRules(map: Map<string, { title: string; content: string }>, keys: string[]) {
+  return keys.map((k) => map.get(k)).filter(Boolean).map((r) => `## ${r!.title}\n\n${r!.content}`).join("\n\n");
+}
+async function prefsOf(ctx: Ctx) {
+  return must(await ctx.db.from("user_preferences").select("id, text, created_at").eq("user_id", ctx.userId).order("created_at")) ?? [];
 }
 
 const uuid = z.string().uuid();
@@ -159,15 +178,17 @@ const tools: Tool[] = [
   },
   {
     name: "get_next_bit",
-    description: "Get today's bit to teach: the first bit of the active plan (by position) that is pending, presented or skipped, with its week, plan, effective research window, today's date in the user's timezone and recent notes. Call at the start of every daily session. If content is null, research/write it and call save_bit_content.",
+    description: "Get today's bit to teach: the first bit of the active plan (by position) that is pending, presented or skipped, with its week, plan, effective research window, today's date in the user's timezone and recent notes. Call at the start of every daily session. Follow the returned writing_rules and user_preferences (preferences override everything except the core rules). If content is null, research/write it and call save_bit_content.",
     schema: z.object({}),
     readOnly: true,
     run: async (ctx) => {
       const plan = must(await ctx.db.from("plans").select("*").eq("user_id", ctx.userId).eq("status", "active").maybeSingle());
-      if (!plan) return { no_active_plan: true };
+      const [rmap, prefs] = await Promise.all([rulesMap(ctx), prefsOf(ctx)]);
+      const user_preferences = prefs.map((p) => p.text);
+      if (!plan) return { no_active_plan: true, writing_rules: joinRules(rmap, ["core", "daily_flow"]), user_preferences };
       const bits = must(await ctx.db.from("bits").select("*").eq("plan_id", plan.id).order("position")) ?? [];
       const bit = nextBit(bits);
-      if (!bit) return { plan_complete: true, plan_id: plan.id };
+      if (!bit) return { plan_complete: true, plan_id: plan.id, writing_rules: joinRules(rmap, ["core", "month_review"]), user_preferences };
       const [week, s, notes, sources] = await Promise.all([
         ctx.db.from("weeks").select("number, title, goal").eq("id", bit.week_id).single(),
         settingsOf(ctx),
@@ -182,6 +203,8 @@ const tools: Tool[] = [
         today: todayIn(s?.timezone),
         timezone: s?.timezone ?? null,
         recent_notes: (must(notes) ?? []).map(({ bits: b, ...n }) => ({ ...n, bit_title: b.title })),
+        writing_rules: joinRules(rmap, ["core", "daily_flow", `bit_${bit.type}`, "conversation"]),
+        user_preferences,
       };
     },
   },
@@ -301,6 +324,42 @@ const tools: Tool[] = [
       return { ok: true };
     },
   },
+  {
+    name: "get_guide",
+    description: "Get the rules for a flow: start_month (when the user says 'start a new learning month'), daily_flow, month_review or conversation. Returns the core rules plus that rule, and the user's preferences (which override everything except the core rules).",
+    schema: z.object({ topic: z.enum(["start_month", "daily_flow", "month_review", "conversation"]) }),
+    readOnly: true,
+    run: async (ctx, a) => {
+      const [rmap, prefs] = await Promise.all([rulesMap(ctx), prefsOf(ctx)]);
+      return { rules: joinRules(rmap, ["core", a.topic]), user_preferences: prefs.map((p) => p.text) };
+    },
+  },
+  {
+    name: "list_preferences",
+    description: "List the user's saved lasting preferences about how their bits should be, with ids (needed for remove_preference).",
+    schema: z.object({}),
+    readOnly: true,
+    run: async (ctx) => ({ preferences: await prefsOf(ctx) }),
+  },
+  {
+    name: "add_preference",
+    description: "Save a lasting preference when the user states how their bits should be from now on (length, level, tone, examples, frequency of types), e.g. 'Make bits shorter'. Never call for one-off requests like 'explain that again more simply'. Keep the text short.",
+    schema: z.object({ text: z.string().trim().min(1).max(300) }),
+    run: async (ctx, a) => {
+      const r = must(await ctx.db.from("user_preferences").insert({ user_id: ctx.userId, text: a.text }).select("id").single())!;
+      return { preference_id: r.id };
+    },
+  },
+  {
+    name: "remove_preference",
+    description: "Delete one of the user's saved preferences by id (get ids from list_preferences). Call when the user says a preference no longer applies.",
+    schema: z.object({ id: uuid }),
+    run: async (ctx, a) => {
+      const r = must(await ctx.db.from("user_preferences").delete().eq("id", a.id).eq("user_id", ctx.userId).select("id")) ?? [];
+      if (!r.length) throw new ToolError(`Preference ${a.id} not found. Call list_preferences to see current ids.`);
+      return { ok: true };
+    },
+  },
 ];
 
 const CORS = {
@@ -346,7 +405,7 @@ async function handleMessage(ctx: Ctx, msg: any): Promise<object | null> {
         protocolVersion: SUPPORTED.includes(requested) ? requested : SUPPORTED[0],
         capabilities: { tools: { listChanged: false } },
         serverInfo: SERVER_INFO,
-        instructions: "Learning Agent: one topic per month in small daily bits. Start each session with get_settings and get_next_bit. Write lessons in the plan's language and save them with save_bit_content before presenting.",
+        instructions: INSTRUCTIONS,
       } };
     }
     case "ping": return isNotification ? null : { jsonrpc: "2.0", id, result: {} };
