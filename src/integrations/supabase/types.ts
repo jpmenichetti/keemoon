@@ -1,0 +1,482 @@
+export type Json =
+  | string
+  | number
+  | boolean
+  | null
+  | { [key: string]: Json | undefined }
+  | Json[]
+
+export type Database = {
+  // Allows to automatically instantiate createClient with right options
+  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
+  __InternalSupabase: {
+    PostgrestVersion: "14.18"
+  }
+  public: {
+    Tables: {
+      bits: {
+        Row: {
+          completed_at: string | null
+          content: string | null
+          day_label: string | null
+          id: string
+          objective: string | null
+          plan_id: string
+          position: number
+          practice_format: Database["public"]["Enums"]["practice_format"] | null
+          presented_at: string | null
+          reference_answer: string | null
+          research_window_months: number | null
+          status: Database["public"]["Enums"]["bit_status"]
+          title: string
+          type: Database["public"]["Enums"]["bit_type"]
+          week_id: string
+        }
+        Insert: {
+          completed_at?: string | null
+          content?: string | null
+          day_label?: string | null
+          id?: string
+          objective?: string | null
+          plan_id: string
+          position: number
+          practice_format?:
+            | Database["public"]["Enums"]["practice_format"]
+            | null
+          presented_at?: string | null
+          reference_answer?: string | null
+          research_window_months?: number | null
+          status?: Database["public"]["Enums"]["bit_status"]
+          title: string
+          type?: Database["public"]["Enums"]["bit_type"]
+          week_id: string
+        }
+        Update: {
+          completed_at?: string | null
+          content?: string | null
+          day_label?: string | null
+          id?: string
+          objective?: string | null
+          plan_id?: string
+          position?: number
+          practice_format?:
+            | Database["public"]["Enums"]["practice_format"]
+            | null
+          presented_at?: string | null
+          reference_answer?: string | null
+          research_window_months?: number | null
+          status?: Database["public"]["Enums"]["bit_status"]
+          title?: string
+          type?: Database["public"]["Enums"]["bit_type"]
+          week_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bits_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "plans"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bits_week_id_fkey"
+            columns: ["week_id"]
+            isOneToOne: false
+            referencedRelation: "weeks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      invites: {
+        Row: {
+          created_at: string
+          email: string
+          id: string
+          invited_by: string | null
+        }
+        Insert: {
+          created_at?: string
+          email: string
+          id?: string
+          invited_by?: string | null
+        }
+        Update: {
+          created_at?: string
+          email?: string
+          id?: string
+          invited_by?: string | null
+        }
+        Relationships: []
+      }
+      notes: {
+        Row: {
+          bit_id: string
+          claude_response: string | null
+          covered_later_by: string | null
+          created_at: string
+          id: string
+          kind: Database["public"]["Enums"]["note_kind"]
+          text: string
+        }
+        Insert: {
+          bit_id: string
+          claude_response?: string | null
+          covered_later_by?: string | null
+          created_at?: string
+          id?: string
+          kind: Database["public"]["Enums"]["note_kind"]
+          text: string
+        }
+        Update: {
+          bit_id?: string
+          claude_response?: string | null
+          covered_later_by?: string | null
+          created_at?: string
+          id?: string
+          kind?: Database["public"]["Enums"]["note_kind"]
+          text?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notes_bit_id_fkey"
+            columns: ["bit_id"]
+            isOneToOne: false
+            referencedRelation: "bits"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notes_covered_later_by_fkey"
+            columns: ["covered_later_by"]
+            isOneToOne: false
+            referencedRelation: "bits"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      plans: {
+        Row: {
+          created_at: string
+          end_date: string | null
+          final_review: string | null
+          goal: string | null
+          id: string
+          is_demo: boolean
+          language: string
+          research_window_months: number | null
+          start_date: string | null
+          status: Database["public"]["Enums"]["plan_status"]
+          topic: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          end_date?: string | null
+          final_review?: string | null
+          goal?: string | null
+          id?: string
+          is_demo?: boolean
+          language?: string
+          research_window_months?: number | null
+          start_date?: string | null
+          status?: Database["public"]["Enums"]["plan_status"]
+          topic: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          end_date?: string | null
+          final_review?: string | null
+          goal?: string | null
+          id?: string
+          is_demo?: boolean
+          language?: string
+          research_window_months?: number | null
+          start_date?: string | null
+          status?: Database["public"]["Enums"]["plan_status"]
+          topic?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      settings: {
+        Row: {
+          daily_run_time: string | null
+          default_research_window_months: number
+          timezone: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          daily_run_time?: string | null
+          default_research_window_months?: number
+          timezone?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          daily_run_time?: string | null
+          default_research_window_months?: number
+          timezone?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      sources: {
+        Row: {
+          bit_id: string
+          id: string
+          published_date: string | null
+          publisher: string | null
+          title: string
+          url: string | null
+          why_it_matters: string | null
+        }
+        Insert: {
+          bit_id: string
+          id?: string
+          published_date?: string | null
+          publisher?: string | null
+          title: string
+          url?: string | null
+          why_it_matters?: string | null
+        }
+        Update: {
+          bit_id?: string
+          id?: string
+          published_date?: string | null
+          publisher?: string | null
+          title?: string
+          url?: string | null
+          why_it_matters?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sources_bit_id_fkey"
+            columns: ["bit_id"]
+            isOneToOne: false
+            referencedRelation: "bits"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      user_roles: {
+        Row: {
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Insert: {
+          id?: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
+      weeks: {
+        Row: {
+          goal: string | null
+          id: string
+          number: number
+          plan_id: string
+          title: string
+        }
+        Insert: {
+          goal?: string | null
+          id?: string
+          number: number
+          plan_id: string
+          title: string
+        }
+        Update: {
+          goal?: string | null
+          id?: string
+          number?: number
+          plan_id?: string
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "weeks_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "plans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+    }
+    Views: {
+      [_ in never]: never
+    }
+    Functions: {
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
+      is_invited: { Args: never; Returns: boolean }
+      owns_bit: { Args: { _bit_id: string }; Returns: boolean }
+      owns_plan: { Args: { _plan_id: string }; Returns: boolean }
+    }
+    Enums: {
+      app_role: "owner" | "member"
+      bit_status: "pending" | "presented" | "done" | "skipped"
+      bit_type: "concept" | "research" | "practice" | "review"
+      note_kind:
+        | "question"
+        | "answer"
+        | "practice_attempt"
+        | "quick_check_answer"
+        | "takeaway"
+      plan_status: "draft" | "active" | "completed" | "abandoned"
+      practice_format: "question" | "reflection" | "challenge"
+    }
+    CompositeTypes: {
+      [_ in never]: never
+    }
+  }
+}
+
+type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">
+
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
+
+export type Tables<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])
+    ? (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+        Row: infer R
+      }
+      ? R
+      : never
+    : never
+
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Insert: infer I
+      }
+      ? I
+      : never
+    : never
+
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Update: infer U
+      }
+      ? U
+      : never
+    : never
+
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    | keyof DefaultSchema["Enums"]
+    | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    : never) = never,
+> = DefaultSchemaEnumNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
+    ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+    : never
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    | keyof DefaultSchema["CompositeTypes"]
+    | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    : never) = never,
+> = PublicCompositeTypeNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
+    ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+    : never
+
+export const Constants = {
+  public: {
+    Enums: {
+      app_role: ["owner", "member"],
+      bit_status: ["pending", "presented", "done", "skipped"],
+      bit_type: ["concept", "research", "practice", "review"],
+      note_kind: [
+        "question",
+        "answer",
+        "practice_attempt",
+        "quick_check_answer",
+        "takeaway",
+      ],
+      plan_status: ["draft", "active", "completed", "abandoned"],
+      practice_format: ["question", "reflection", "challenge"],
+    },
+  },
+} as const

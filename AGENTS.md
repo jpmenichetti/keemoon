@@ -28,3 +28,8 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+- Data access goes through `src/lib/api.ts` from the browser client; RLS (own rows + `is_invited()`) is the security boundary, so every new table needs owner-scoped policies.
+- Child tables (weeks, bits, sources, notes) are authorized through `owns_plan`/`owns_bit` security-definer helpers rather than their own user_id column.
+- Roles live only in `user_roles`; the first auth user becomes owner via the `handle_new_user` trigger.
