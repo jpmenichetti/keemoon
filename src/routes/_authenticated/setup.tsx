@@ -11,7 +11,7 @@ import { PageTitle } from "@/components/app/bits";
 import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/_authenticated/setup")({
-  head: () => ({ meta: [{ title: "Connect Claude · Learning Agent" }, { name: "description", content: "How to connect Claude to Learning Agent." }, { property: "og:title", content: "Connect Claude · Learning Agent" }, { property: "og:description", content: "How to connect Claude to Learning Agent." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
+  head: () => ({ meta: [{ title: "Connect Claude · Keemoon" }, { name: "description", content: "How to connect Claude to Keemoon." }, { property: "og:title", content: "Connect Claude · Keemoon" }, { property: "og:description", content: "How to connect Claude to Keemoon." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: SetupPage,
 });
 
@@ -68,7 +68,7 @@ function SetupPage() {
           <ConnectorUrl />
         </Step>
         <Step n={2} title={t("In Claude, add it as a custom connector")}>
-          {t("In Claude, open Settings \u2192 Connectors \u2192 Add custom connector, give it a name like \"Learning Agent\", and paste your URL.")}
+          {t("In Claude, open Settings \u2192 Connectors \u2192 Add custom connector, give it a name like \"Keemoon\", and paste your URL.")}
         </Step>
         <Step n={3} title={t("In any Claude chat, say \"start a new learning month\"")}>
           {t("Claude will ask your time zone and daily time, build your plan with you and create your daily scheduled task.")}

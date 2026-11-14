@@ -11,7 +11,7 @@ import { Input } from "@/components/ui/input";
 import { useGate } from "./route";
 
 export const Route = createFileRoute("/_authenticated/invites")({
-  head: () => ({ meta: [{ title: "Invites · Learning Agent" }, { name: "description", content: "Manage who can use Learning Agent." }, { property: "og:title", content: "Invites · Learning Agent" }, { property: "og:description", content: "Manage who can use Learning Agent." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
+  head: () => ({ meta: [{ title: "Invites · Keemoon" }, { name: "description", content: "Manage who can use Keemoon." }, { property: "og:title", content: "Invites · Keemoon" }, { property: "og:description", content: "Manage who can use Keemoon." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: InvitesPage,
 });
 

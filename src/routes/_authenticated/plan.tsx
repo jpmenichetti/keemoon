@@ -1,3 +1,4 @@
+import { MoonProgress } from "@/components/app/moon";
 import { useT } from "@/lib/i18n";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
@@ -8,7 +9,7 @@ export const Route = createFileRoute("/_authenticated/plan")({
   validateSearch: (s: Record<string, unknown>): { id?: string | undefined } => ({
     id: typeof s["id"] === "string" ? s["id"] : undefined,
   }),
-  head: () => ({ meta: [{ title: "Plan · Learning Agent" }, { name: "description", content: "Your four-week learning plan." }, { property: "og:title", content: "Plan · Learning Agent" }, { property: "og:description", content: "Your four-week learning plan." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
+  head: () => ({ meta: [{ title: "Plan · Keemoon" }, { name: "description", content: "Your four-week learning plan." }, { property: "og:title", content: "Plan · Keemoon" }, { property: "og:description", content: "Your four-week learning plan." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: PlanPage,
 });
 
@@ -25,6 +26,7 @@ function PlanPage() {
       <PageTitle eyebrow={`${t("Plan")} · ${label(plan.status)}`} title={plan.is_demo ? label(plan.topic) : plan.topic}>
         <p>{t("Mon\u2013Fri daily bits \u00b7 Saturday review \u00b7 Sunday off")}</p>
       </PageTitle>
+      <div className="mb-8 max-w-sm"><MoonProgress done={bits.filter((b) => b.status === "done").length} total={bits.length} /></div>
       <div className="space-y-8">
         {weeks.map((w) => (
           <section key={w.id}>

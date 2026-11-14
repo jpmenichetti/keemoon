@@ -11,10 +11,10 @@ import { changePlan } from "@/lib/plan-lifecycle.functions";
 import { Button } from "@/components/ui/button";
 import { computeStreak, nextBit } from "@/lib/streak";
 import { TypeIcon, StatusBadge } from "@/components/app/bits";
-import { Progress } from "@/components/ui/progress";
+import { MoonProgress } from "@/components/app/moon";
 
 export const Route = createFileRoute("/_authenticated/home")({
-  head: () => ({ meta: [{ title: "Today · Learning Agent" }, { name: "description", content: "Your next learning bit and progress." }, { property: "og:title", content: "Today · Learning Agent" }, { property: "og:description", content: "Your next learning bit and progress." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
+  head: () => ({ meta: [{ title: "Today · Keemoon" }, { name: "description", content: "Your next learning bit and progress." }, { property: "og:title", content: "Today · Keemoon" }, { property: "og:description", content: "Your next learning bit and progress." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: HomePage,
 });
 
@@ -61,14 +61,8 @@ function HomePage() {
         <p className="text-xs font-semibold uppercase tracking-widest text-primary">{t("This month")}</p>
         <h1 className="mt-1 text-3xl font-semibold leading-tight">{p.is_demo ? label(p.topic) : p.topic}</h1>
         {p.goal && <p className="mt-2 text-muted-foreground">{p.is_demo ? label(p.goal) : p.goal}</p>}
-        <div className="mt-5 grid grid-cols-[1fr_auto] items-center gap-4 rounded-2xl bg-card p-4 shadow-soft">
-          <div>
-            <div className="mb-2 flex justify-between text-sm">
-              <span className="text-muted-foreground">{t("Progress")}</span>
-              <span className="font-medium">{number(done)} / {number(bits.length)} {t("bits")}</span>
-            </div>
-            <Progress value={bits.length ? (done / bits.length) * 100 : 0} />
-          </div>
+        <div className="mt-5 grid grid-cols-1 sm:grid-cols-[1fr_auto] items-center gap-4 rounded-2xl bg-card p-4 shadow-soft">
+          <MoonProgress done={done} total={bits.length} />
           <div className="flex items-center gap-1.5 border-l border-border pl-4">
             <Flame className="size-5 text-warn" />
             <span className="text-xl font-semibold">{number(streak)}</span>

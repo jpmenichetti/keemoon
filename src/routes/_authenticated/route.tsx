@@ -1,7 +1,8 @@
+import { MoonMark } from "@/components/app/moon";
 import { useT, LanguageSwitcher } from "@/lib/i18n";
 import { createFileRoute, redirect, Outlet, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Home, CalendarDays, Library, Settings, Plug, Users, LogOut, Sprout, ScrollText } from "lucide-react";
+import { Home, CalendarDays, Library, Settings, Plug, Users, LogOut, ScrollText } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { fetchGate } from "@/lib/api";
 import { Button } from "@/components/ui/button";
@@ -50,10 +51,10 @@ function AppShell() {
       <div className="flex min-h-screen items-center justify-center px-6">
         <div className="absolute right-4 top-4"><LanguageSwitcher /></div>
         <div className="max-w-sm text-center">
-          <Sprout className="mx-auto size-10 text-primary" />
+          <MoonMark className="mx-auto size-10 text-primary" />
           <h1 className="mt-4 text-3xl font-semibold">{t("You're not invited yet")}</h1>
           <p className="mt-3 text-muted-foreground">
-            {t("Learning Agent is invite-only. Ask the owner to add")}{" "}
+            {t("Keemoon is invite-only. Ask the owner to add")}{" "}
             <span className="font-medium text-foreground">{gate.data?.email}</span> {t("to the invite list, then sign in again.")}
           </p>
           <Button variant="outline" className="mt-6" onClick={signOut}>
@@ -69,7 +70,7 @@ function AppShell() {
       <header className="sticky top-0 z-10 border-b border-border bg-background/90 backdrop-blur">
         <div className="mx-auto flex min-h-14 max-w-4xl flex-wrap items-center gap-2 px-4 py-2">
           <Link to="/home" className="flex items-center gap-2 font-serif text-base font-semibold">
-            <Sprout className="size-5 text-primary" /> Learning Agent
+            <MoonMark className="size-5 text-primary" /> Keemoon
           </Link>
           <nav className="ml-auto hidden items-center gap-1 md:flex">
             {tabs.map((t) => (

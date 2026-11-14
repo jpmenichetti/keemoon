@@ -4,4 +4,7 @@
 - [x] Add atomic queue, pause/resume, cancellation and automatic Monday activation.
 - [x] Add bilingual Home and Library controls and update stored Claude rules.
 - [x] Test transitions and limits with a temporary account and clean up.
+- [x] Rename the app and connector to Keemoon, preserving URLs and keys.
+- [x] Add crescent branding, favicon, moon progress and completed-plan moons.
+- [x] Verify bilingual sign-in and moon progress; do not publish.
 - [ ] Signed-in button verification is blocked because approval to sign in as the temporary account is unavailable.

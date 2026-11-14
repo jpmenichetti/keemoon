@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
 export const Route = createFileRoute("/_authenticated/bits/$id")({
-  head: () => ({ meta: [{ title: "Lesson · Learning Agent" }, { name: "description", content: "Today's learning bit." }, { property: "og:title", content: "Lesson · Learning Agent" }, { property: "og:description", content: "Today's learning bit." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
+  head: () => ({ meta: [{ title: "Lesson · Keemoon" }, { name: "description", content: "Today's learning bit." }, { property: "og:title", content: "Lesson · Keemoon" }, { property: "og:description", content: "Today's learning bit." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: BitPage,
 });
 

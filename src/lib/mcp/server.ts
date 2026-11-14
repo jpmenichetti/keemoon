@@ -1,4 +1,4 @@
-// Learning Agent MCP server (stateless Streamable HTTP, JSON-RPC 2.0).
+// Keemoon MCP server (stateless Streamable HTTP, JSON-RPC 2.0).
 // SECURITY: runs with the service-role client, so EVERY query below must be
 // scoped to ctx.userId (directly or via an ownership check on plan/bit).
 import { z } from "zod/v4";
@@ -12,10 +12,10 @@ type DB = SupabaseClient<Database>;
 type Ctx = { db: DB; userId: string };
 
 const SUPPORTED = ["2025-06-18", "2025-03-26"];
-const SERVER_INFO = { name: "learning-agent", version: "1.0.0" };
+const SERVER_INFO = { name: "keemoon", title: "Keemoon", version: "1.0.0" };
 
 const INSTRUCTIONS = [
-  "Learning Agent is a personal app for learning one topic per month in small daily bits (4 weeks, Mon-Fri lessons plus a Saturday review). You plan the month and write each bit; the user reads them in this chat and in the app.",
+  "Keemoon is a personal app for learning one topic per month in small daily bits (4 weeks, Mon-Fri lessons plus a Saturday review). You plan the month and write each bit; the user reads them in this chat and in the app.",
   "When the user says 'start a new learning month' (or similar), call get_guide('start_month') and follow it.",
   "For a daily bit, always start with get_next_bit and follow the writing_rules it returns.",
   "Users can queue their next plan, pause the current plan, and resume a paused or abandoned plan; confirm any change to the current plan first.",

@@ -15,7 +15,7 @@ import { Label } from "@/components/ui/label";
 import { useGate } from "./route";
 
 export const Route = createFileRoute("/_authenticated/settings")({
-  head: () => ({ meta: [{ title: "Settings · Learning Agent" }, { name: "description", content: "Timezone, daily time and research window." }, { property: "og:title", content: "Settings · Learning Agent" }, { property: "og:description", content: "Timezone, daily time and research window." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
+  head: () => ({ meta: [{ title: "Settings · Keemoon" }, { name: "description", content: "Timezone, daily time and research window." }, { property: "og:title", content: "Settings · Keemoon" }, { property: "og:description", content: "Timezone, daily time and research window." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: SettingsPage,
 });
 

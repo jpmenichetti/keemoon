@@ -1,3 +1,4 @@
+import { MoonPhase } from "@/components/app/moon";
 import { useT } from "@/lib/i18n";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -15,7 +16,7 @@ import { PageTitle } from "@/components/app/bits";
 import { Input } from "@/components/ui/input";
 
 export const Route = createFileRoute("/_authenticated/library")({
-  head: () => ({ meta: [{ title: "Library · Learning Agent" }, { name: "description", content: "Past learning months and their final reviews." }, { property: "og:title", content: "Library · Learning Agent" }, { property: "og:description", content: "Past learning months and their final reviews." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
+  head: () => ({ meta: [{ title: "Library · Keemoon" }, { name: "description", content: "Past learning months and their final reviews." }, { property: "og:title", content: "Library · Keemoon" }, { property: "og:description", content: "Past learning months and their final reviews." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: LibraryPage,
 });
 
@@ -49,7 +50,7 @@ function LibraryPage() {
             <li key={p.id} className="rounded-2xl bg-card p-5 shadow-soft">
               <div className="flex items-baseline justify-between gap-2">
                 <Link to="/plan" search={{ id: p.id }} className="text-xl font-semibold hover:text-primary">{p.is_demo ? label(p.topic) : p.topic}</Link>
-                <span className="text-xs capitalize text-muted-foreground">{label(p.status)}</span>
+                <span className="flex shrink-0 items-center gap-2 text-xs capitalize text-muted-foreground">{p.status === "completed" && <MoonPhase fraction={1} label={t("Full moon")} className="size-6" />}{label(p.status)}</span>
               </div>
               <p className="text-xs text-muted-foreground">{[p.start_date, p.end_date].filter(Boolean).map((d) => date(d)).join(" → ")}</p>
               <div className="mt-4 space-y-2">

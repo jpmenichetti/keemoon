@@ -11,7 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useGate } from "./route";
 
 export const Route = createFileRoute("/_authenticated/rules")({
-  head: () => ({ meta: [{ title: "Rules · Learning Agent" }, { name: "description", content: "Edit the base rules Claude follows." }, { property: "og:title", content: "Rules · Learning Agent" }, { property: "og:description", content: "Edit the base rules Claude follows." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
+  head: () => ({ meta: [{ title: "Rules · Keemoon" }, { name: "description", content: "Edit the base rules Claude follows." }, { property: "og:title", content: "Rules · Keemoon" }, { property: "og:description", content: "Edit the base rules Claude follows." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: RulesPage,
 });
 

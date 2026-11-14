@@ -37,3 +37,4 @@ use the editor.
 - Claude instructions live in the `rules` table (owner-edited) plus per-user `user_preferences`; the MCP server serves them via `initialize.instructions`, `get_guide` and `get_next_bit.writing_rules`, so no client-side skills are shipped.
 - UI localization uses a typed dictionary and a root language provider; browser detection runs after hydration, and owner-scoped settings override the local choice after sign-in so language follows the account across devices.
 - All plan lifecycle mutations use the caller-scoped plan_lifecycle transaction through transitionPlan; its shared activate_queued_plan helper and per-user lock keep queue activation and replacement atomic across MCP and UI paths.
+- Share SVG branding and accessible moon progress in the app moon module; derive illumination from the tested moon-phase helper so Home and Plan use the same completion ratio.
