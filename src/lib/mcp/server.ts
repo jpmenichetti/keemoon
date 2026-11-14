@@ -1,0 +1,388 @@
+// Learning Agent MCP server (stateless Streamable HTTP, JSON-RPC 2.0).
+// SECURITY: runs with the service-role client, so EVERY query below must be
+// scoped to ctx.userId (directly or via an ownership check on plan/bit).
+import { z } from "zod/v4";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/integrations/supabase/types";
+import { computeStreak, nextBit } from "@/lib/streak";
+import { sha256Hex } from "./keys";
+
+type DB = SupabaseClient<Database>;
+type Ctx = { db: DB; userId: string };
+
+const SUPPORTED = ["2025-06-18", "2025-03-26"];
+const SERVER_INFO = { name: "learning-agent", version: "1.0.0" };
+
+class ToolError extends Error {}
+
+function must<T>(r: { data: T; error: { message: string } | null }): T {
+  if (r.error) throw new Error(r.error.message);
+  return r.data;
+}
+
+async function settingsOf(ctx: Ctx) {
+  return must(await ctx.db.from("settings").select("*").eq("user_id", ctx.userId).maybeSingle());
+}
+
+async function ownedPlan(ctx: Ctx, planId?: string) {
+  let q = ctx.db.from("plans").select("*").eq("user_id", ctx.userId);
+  q = planId ? q.eq("id", planId) : q.eq("status", "active");
+  const plan = must(await q.maybeSingle());
+  if (!plan) throw new ToolError(planId ? `Plan ${planId} not found.` : "There is no active plan. Call list_plans or create_plan.");
+  return plan;
+}
+
+async function ownedBit(ctx: Ctx, bitId: string) {
+  const bit = must(await ctx.db.from("bits").select("*, plans!inner(user_id)").eq("id", bitId).eq("plans.user_id", ctx.userId).maybeSingle());
+  if (!bit) throw new ToolError(`Bit ${bitId} not found.`);
+  const { plans: _p, ...rest } = bit;
+  return rest;
+}
+
+function todayIn(tz: string | null | undefined) {
+  try {
+    return new Intl.DateTimeFormat("en-CA", { timeZone: tz || "UTC" }).format(new Date());
+  } catch {
+    return new Intl.DateTimeFormat("en-CA", { timeZone: "UTC" }).format(new Date());
+  }
+}
+
+async function userDoneDates(ctx: Ctx) {
+  const rows = must(await ctx.db.from("bits").select("completed_at, plans!inner(user_id)").eq("plans.user_id", ctx.userId).not("completed_at", "is", null));
+  return (rows ?? []).map((r) => r.completed_at);
+}
+
+const uuid = z.string().uuid();
+const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use YYYY-MM-DD");
+const bitType = z.enum(["concept", "research", "practice", "review"]);
+const practiceFormat = z.enum(["question", "reflection", "challenge"]);
+const noteKind = z.enum(["question", "answer", "practice_attempt", "quick_check_answer", "takeaway"]);
+const months = z.number().int().min(1).max(60);
+
+type Tool = { name: string; description: string; schema: z.ZodObject; readOnly?: boolean; run: (ctx: Ctx, args: any) => Promise<unknown> };
+
+const tools: Tool[] = [
+  {
+    name: "get_settings",
+    description: "Get the user's settings (timezone, daily_run_time, default_research_window_months). Call at the start of a session. Null values mean first-time setup: ask the user and then call update_settings.",
+    schema: z.object({}),
+    readOnly: true,
+    run: async (ctx) => {
+      const s = await settingsOf(ctx);
+      return { timezone: s?.timezone ?? null, daily_run_time: s?.daily_run_time?.slice(0, 5) ?? null, default_research_window_months: s?.default_research_window_months ?? 3 };
+    },
+  },
+  {
+    name: "update_settings",
+    description: "Update one or more user settings. Call after asking the user for their timezone (IANA name, e.g. 'Europe/Madrid'), preferred daily time (HH:MM) or default research window in months.",
+    schema: z.object({
+      timezone: z.string().min(1).optional(),
+      daily_run_time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Use HH:MM (24h)").optional(),
+      default_research_window_months: months.optional(),
+    }),
+    run: async (ctx, a) => {
+      if (a.timezone) {
+        try { new Intl.DateTimeFormat("en", { timeZone: a.timezone }); } catch { throw new ToolError(`Unknown timezone '${a.timezone}'. Use an IANA name like 'America/Argentina/Buenos_Aires'.`); }
+      }
+      const patch: Database["public"]["Tables"]["settings"]["Insert"] = { user_id: ctx.userId, updated_at: new Date().toISOString() };
+      if (a.timezone !== undefined) patch.timezone = a.timezone;
+      if (a.daily_run_time !== undefined) patch.daily_run_time = a.daily_run_time;
+      if (a.default_research_window_months !== undefined) patch.default_research_window_months = a.default_research_window_months;
+      must(await ctx.db.from("settings").upsert(patch));
+      return { ok: true };
+    },
+  },
+  {
+    name: "list_plans",
+    description: "List all of the user's learning plans with status and progress. Call to find a plan id or to check whether an active plan exists.",
+    schema: z.object({}),
+    readOnly: true,
+    run: async (ctx) => {
+      const plans = must(await ctx.db.from("plans").select("id, topic, status, language, start_date, end_date, bits(status)").eq("user_id", ctx.userId).order("created_at", { ascending: false })) ?? [];
+      return { plans: plans.map(({ bits, ...p }) => ({ ...p, done: bits.filter((b) => b.status === "done").length, total: bits.length })) };
+    },
+  },
+  {
+    name: "create_plan",
+    description: "Create a new active 4-week learning plan (typically 6 bits per week: Mon-Fri daily bits and a Saturday review). Call after agreeing topic, goal and outline with the user when they say 'start a new learning month'. Write all titles/objectives in the plan's language. Fails if another plan is active unless replace_active is true (the old one becomes abandoned).",
+    schema: z.object({
+      topic: z.string().min(1),
+      goal: z.string().min(1),
+      language: z.string().min(2).max(10).describe("Content language code, e.g. 'en' or 'es'"),
+      start_date: date,
+      research_window_months: months.optional(),
+      replace_active: z.boolean().optional(),
+      weeks: z.array(z.object({
+        number: z.number().int().min(1).max(4),
+        title: z.string().min(1),
+        goal: z.string().optional(),
+        bits: z.array(z.object({
+          type: bitType,
+          practice_format: practiceFormat.optional(),
+          title: z.string().min(1),
+          objective: z.string().optional(),
+          research_window_months: months.optional(),
+        })).min(1).max(7),
+      })).min(1).max(4),
+    }),
+    run: async (ctx, a) => {
+      const nums = a.weeks.map((w: { number: number }) => w.number);
+      if (new Set(nums).size !== nums.length) throw new ToolError("Week numbers must be unique.");
+      const active = must(await ctx.db.from("plans").select("id, topic").eq("user_id", ctx.userId).eq("status", "active").maybeSingle());
+      if (active && !a.replace_active) throw new ToolError(`An active plan already exists ("${active.topic}", id ${active.id}). Ask the user, then call again with replace_active: true to abandon it.`);
+      if (active) must(await ctx.db.from("plans").update({ status: "abandoned" }).eq("id", active.id).eq("user_id", ctx.userId));
+      const end = new Date(a.start_date + "T00:00:00Z");
+      end.setUTCDate(end.getUTCDate() + 27);
+      const plan = must(await ctx.db.from("plans").insert({
+        user_id: ctx.userId, topic: a.topic, goal: a.goal, language: a.language, status: "active",
+        research_window_months: a.research_window_months ?? null, start_date: a.start_date, end_date: end.toISOString().slice(0, 10),
+      }).select("id").single())!;
+      try {
+        let position = 0;
+        const weeks = [...a.weeks].sort((x: { number: number }, y: { number: number }) => x.number - y.number);
+        for (const w of weeks) {
+          const week = must(await ctx.db.from("weeks").insert({ plan_id: plan.id, number: w.number, title: w.title, goal: w.goal ?? null }).select("id").single())!;
+          const rows = w.bits.map((b: any, i: number) => ({
+            plan_id: plan.id, week_id: week.id, position: ++position, day_label: `Week ${w.number} · Day ${i + 1}`,
+            type: b.type, practice_format: b.practice_format ?? null, title: b.title, objective: b.objective ?? null,
+            research_window_months: b.research_window_months ?? null,
+          }));
+          must(await ctx.db.from("bits").insert(rows));
+        }
+      } catch (e) {
+        await ctx.db.from("plans").delete().eq("id", plan.id).eq("user_id", ctx.userId);
+        if (active) await ctx.db.from("plans").update({ status: "active" }).eq("id", active.id).eq("user_id", ctx.userId);
+        throw e;
+      }
+      return { plan_id: plan.id };
+    },
+  },
+  {
+    name: "get_next_bit",
+    description: "Get today's bit to teach: the first bit of the active plan (by position) that is pending, presented or skipped, with its week, plan, effective research window, today's date in the user's timezone and recent notes. Call at the start of every daily session. If content is null, research/write it and call save_bit_content.",
+    schema: z.object({}),
+    readOnly: true,
+    run: async (ctx) => {
+      const plan = must(await ctx.db.from("plans").select("*").eq("user_id", ctx.userId).eq("status", "active").maybeSingle());
+      if (!plan) return { no_active_plan: true };
+      const bits = must(await ctx.db.from("bits").select("*").eq("plan_id", plan.id).order("position")) ?? [];
+      const bit = nextBit(bits);
+      if (!bit) return { plan_complete: true, plan_id: plan.id };
+      const [week, s, notes, sources] = await Promise.all([
+        ctx.db.from("weeks").select("number, title, goal").eq("id", bit.week_id).single(),
+        settingsOf(ctx),
+        ctx.db.from("notes").select("id, kind, text, claude_response, covered_later_by, created_at, bit_id, bits!notes_bit_id_fkey!inner(title, plan_id)").eq("bits.plan_id", plan.id).order("created_at", { ascending: false }).limit(10),
+        ctx.db.from("sources").select("title, url, publisher, published_date, why_it_matters").eq("bit_id", bit.id),
+      ]);
+      return {
+        bit: { ...bit, sources: must(sources) ?? [] },
+        week: must(week)!,
+        plan: { id: plan.id, topic: plan.topic, goal: plan.goal, language: plan.language },
+        effective_research_window_months: bit.research_window_months ?? plan.research_window_months ?? s?.default_research_window_months ?? 3,
+        today: todayIn(s?.timezone),
+        timezone: s?.timezone ?? null,
+        recent_notes: (must(notes) ?? []).map(({ bits: b, ...n }) => ({ ...n, bit_title: b.title })),
+      };
+    },
+  },
+  {
+    name: "save_bit_content",
+    description: "Save the lesson you wrote for a bit (markdown, in the plan's language), optional hidden reference_answer (for practice/quick checks) and sources. Call right after writing the content, before presenting it. Replaces existing sources and marks the bit presented (unless already done).",
+    schema: z.object({
+      bit_id: uuid,
+      content: z.string().min(1),
+      reference_answer: z.string().optional(),
+      sources: z.array(z.object({
+        title: z.string().min(1), url: z.string().url(), publisher: z.string().optional(),
+        published_date: date.optional(), why_it_matters: z.string().optional(),
+      })).optional(),
+    }),
+    run: async (ctx, a) => {
+      const bit = await ownedBit(ctx, a.bit_id);
+      const patch: Database["public"]["Tables"]["bits"]["Update"] = { content: a.content };
+      if (a.reference_answer !== undefined) patch.reference_answer = a.reference_answer;
+      if (bit.status !== "done") { patch.status = "presented"; patch.presented_at = new Date().toISOString(); }
+      must(await ctx.db.from("bits").update(patch).eq("id", bit.id));
+      if (a.sources) {
+        must(await ctx.db.from("sources").delete().eq("bit_id", bit.id));
+        if (a.sources.length) must(await ctx.db.from("sources").insert(a.sources.map((s: any) => ({
+          bit_id: bit.id, title: s.title, url: s.url, publisher: s.publisher ?? null, published_date: s.published_date ?? null, why_it_matters: s.why_it_matters ?? null,
+        }))));
+      }
+      return { ok: true };
+    },
+  },
+  {
+    name: "log_note",
+    description: "Record something from the session on a bit: a user question, your answer, a practice attempt, a quick-check answer or a takeaway. Call whenever the user answers or asks something worth keeping. Use covered_later_by (a later bit id) when a question will be addressed in a future bit.",
+    schema: z.object({ bit_id: uuid, kind: noteKind, text: z.string().min(1), claude_response: z.string().optional(), covered_later_by: uuid.optional() }),
+    run: async (ctx, a) => {
+      await ownedBit(ctx, a.bit_id);
+      if (a.covered_later_by) await ownedBit(ctx, a.covered_later_by);
+      const n = must(await ctx.db.from("notes").insert({ bit_id: a.bit_id, kind: a.kind, text: a.text, claude_response: a.claude_response ?? null, covered_later_by: a.covered_later_by ?? null }).select("id").single())!;
+      return { note_id: n.id };
+    },
+  },
+  {
+    name: "complete_bit",
+    description: "Mark a bit done when the user has finished it. Practice bits require a practice_attempt note first (log it with log_note).",
+    schema: z.object({ bit_id: uuid }),
+    run: async (ctx, a) => {
+      const bit = await ownedBit(ctx, a.bit_id);
+      if (bit.type === "practice") {
+        const n = must(await ctx.db.from("notes").select("id").eq("bit_id", bit.id).eq("kind", "practice_attempt").limit(1));
+        if (!n?.length) throw new ToolError("This is a practice bit and has no practice_attempt note yet. Ask the user to attempt it, save it with log_note(kind: 'practice_attempt'), then call complete_bit again.");
+      }
+      must(await ctx.db.from("bits").update({ status: "done", completed_at: new Date().toISOString() }).eq("id", bit.id));
+      return { ok: true };
+    },
+  },
+  {
+    name: "skip_bit",
+    description: "Mark a bit skipped when the user wants to skip it for now. Skipped bits stay in the queue and come back via get_next_bit.",
+    schema: z.object({ bit_id: uuid }),
+    run: async (ctx, a) => {
+      const bit = await ownedBit(ctx, a.bit_id);
+      must(await ctx.db.from("bits").update({ status: "skipped" }).eq("id", bit.id));
+      return { ok: true };
+    },
+  },
+  {
+    name: "get_progress",
+    description: "Get progress for a plan (active plan by default): done/total, per-week done/total, current streak and skipped bits. Call when the user asks how they're doing or at the end of a session.",
+    schema: z.object({ plan_id: uuid.optional() }),
+    readOnly: true,
+    run: async (ctx, a) => {
+      const plan = await ownedPlan(ctx, a.plan_id);
+      const [weeks, bits, dates] = await Promise.all([
+        ctx.db.from("weeks").select("id, number, title").eq("plan_id", plan.id).order("number"),
+        ctx.db.from("bits").select("id, week_id, position, day_label, title, status").eq("plan_id", plan.id).order("position"),
+        userDoneDates(ctx),
+      ]);
+      const b = must(bits) ?? [];
+      const s = await settingsOf(ctx);
+      const tzNow = new Date(todayIn(s?.timezone) + "T12:00:00");
+      return {
+        plan_id: plan.id, topic: plan.topic, status: plan.status,
+        done: b.filter((x) => x.status === "done").length, total: b.length,
+        weeks: (must(weeks) ?? []).map((w) => ({ number: w.number, title: w.title, done: b.filter((x) => x.week_id === w.id && x.status === "done").length, total: b.filter((x) => x.week_id === w.id).length })),
+        streak: computeStreak(dates, tzNow),
+        skipped: b.filter((x) => x.status === "skipped").map(({ id, position, day_label, title }) => ({ id, position, day_label, title })),
+      };
+    },
+  },
+  {
+    name: "get_history",
+    description: "Get bits (with content, status, sources) and notes of a plan, optionally filtered by week and note kinds. Default: active plan, all weeks. Call before Saturday reviews and the final review, or to recall what was covered.",
+    schema: z.object({ plan_id: uuid.optional(), week: z.number().int().min(1).max(4).optional(), kinds: z.array(noteKind).optional() }),
+    readOnly: true,
+    run: async (ctx, a) => {
+      const plan = await ownedPlan(ctx, a.plan_id);
+      let bq = ctx.db.from("bits").select("id, position, day_label, type, practice_format, title, objective, content, reference_answer, status, presented_at, completed_at, week_id, weeks!inner(number, title), sources(title, url, publisher, published_date, why_it_matters)").eq("plan_id", plan.id).order("position");
+      if (a.week) bq = bq.eq("weeks.number", a.week);
+      const bits = must(await bq) ?? [];
+      const ids = bits.map((x) => x.id);
+      let notes: unknown[] = [];
+      if (ids.length) {
+        let nq = ctx.db.from("notes").select("id, bit_id, kind, text, claude_response, covered_later_by, created_at").in("bit_id", ids).order("created_at");
+        if (a.kinds?.length) nq = nq.in("kind", a.kinds);
+        notes = must(await nq) ?? [];
+      }
+      return { plan: { id: plan.id, topic: plan.topic, goal: plan.goal, language: plan.language, status: plan.status }, bits, notes };
+    },
+  },
+  {
+    name: "save_final_review",
+    description: "Save the end-of-month final review (markdown, in the plan's language) and mark the plan completed. Call after the last bits are done and you've written the review with the user.",
+    schema: z.object({ plan_id: uuid, content: z.string().min(1) }),
+    run: async (ctx, a) => {
+      const plan = await ownedPlan(ctx, a.plan_id);
+      must(await ctx.db.from("plans").update({ final_review: a.content, status: "completed" }).eq("id", plan.id).eq("user_id", ctx.userId));
+      return { ok: true };
+    },
+  },
+];
+
+const CORS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "POST, GET, OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type, Authorization, Mcp-Protocol-Version, Mcp-Session-Id, Accept",
+  "Access-Control-Expose-Headers": "Mcp-Protocol-Version",
+};
+
+const json = (body: unknown, status = 200) => new Response(body === null ? null : JSON.stringify(body), { status, headers: { ...CORS, ...(body === null ? {} : { "Content-Type": "application/json" }) } });
+const rpcError = (id: unknown, code: number, message: string) => ({ jsonrpc: "2.0", id: id ?? null, error: { code, message } });
+
+export function handleOptions() { return new Response(null, { status: 204, headers: CORS }); }
+export function handleGet() { return new Response("Method Not Allowed. Use POST (stateless Streamable HTTP).", { status: 405, headers: { ...CORS, Allow: "POST, OPTIONS" } }); }
+
+async function authenticate(request: Request): Promise<Ctx | null> {
+  const url = new URL(request.url);
+  const bearer = request.headers.get("authorization")?.match(/^Bearer\s+(.+)$/i)?.[1];
+  const key = (bearer ?? url.searchParams.get("key") ?? "").trim();
+  if (!key) return null;
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const db = supabaseAdmin as DB;
+  const hash = await sha256Hex(key);
+  const { data: row } = await db.from("mcp_keys").select("user_id").eq("key_hash", hash).maybeSingle();
+  if (!row) return null;
+  const { data: u } = await db.auth.admin.getUserById(row.user_id);
+  const email = u.user?.email?.toLowerCase();
+  if (!email) return null;
+  const { data: inv } = await db.from("invites").select("id").eq("email", email).maybeSingle();
+  if (!inv) return null;
+  await db.from("mcp_keys").update({ last_used_at: new Date().toISOString() }).eq("user_id", row.user_id);
+  return { db, userId: row.user_id };
+}
+
+async function handleMessage(ctx: Ctx, msg: any): Promise<object | null> {
+  const id = msg?.id;
+  const isNotification = id === undefined || id === null;
+  if (msg?.jsonrpc !== "2.0" || typeof msg?.method !== "string") return rpcError(id, -32600, "Invalid Request");
+  switch (msg.method) {
+    case "initialize": {
+      const requested = msg.params?.protocolVersion;
+      return { jsonrpc: "2.0", id, result: {
+        protocolVersion: SUPPORTED.includes(requested) ? requested : SUPPORTED[0],
+        capabilities: { tools: { listChanged: false } },
+        serverInfo: SERVER_INFO,
+        instructions: "Learning Agent: one topic per month in small daily bits. Start each session with get_settings and get_next_bit. Write lessons in the plan's language and save them with save_bit_content before presenting.",
+      } };
+    }
+    case "ping": return isNotification ? null : { jsonrpc: "2.0", id, result: {} };
+    case "tools/list":
+      return { jsonrpc: "2.0", id, result: { tools: tools.map((t) => {
+        const { $schema: _s, ...inputSchema } = z.toJSONSchema(t.schema) as Record<string, unknown>;
+        return { name: t.name, description: t.description, inputSchema, annotations: { readOnlyHint: !!t.readOnly } };
+      }) } };
+    case "tools/call": {
+      const tool = tools.find((t) => t.name === msg.params?.name);
+      if (!tool) return rpcError(id, -32602, `Unknown tool: ${msg.params?.name}`);
+      const parsed = tool.schema.safeParse(msg.params?.arguments ?? {});
+      const text = (v: unknown, isError = false) => ({ jsonrpc: "2.0", id, result: { content: [{ type: "text", text: JSON.stringify(v) }], isError } });
+      if (!parsed.success) return text({ error: "Invalid arguments", issues: parsed.error.issues.map((i) => `${i.path.join(".") || "(root)"}: ${i.message}`) }, true);
+      try { return text(await tool.run(ctx, parsed.data)); }
+      catch (e) {
+        if (e instanceof ToolError) return text({ error: e.message }, true);
+        console.error("mcp tool error", tool.name, e);
+        return text({ error: `Internal error: ${(e as Error).message}` }, true);
+      }
+    }
+    default:
+      if (isNotification) return null; // notifications/initialized etc.
+      return rpcError(id, -32601, `Method not found: ${msg.method}`);
+  }
+}
+
+export async function handlePost(request: Request) {
+  let body: any;
+  try { body = await request.json(); } catch { return json(rpcError(null, -32700, "Parse error"), 400); }
+  const ctx = await authenticate(request);
+  if (!ctx) return json(rpcError(Array.isArray(body) ? null : body?.id, -32001, "Unauthorized: missing, invalid or revoked MCP key (or user no longer invited). Regenerate it on the Setup page."), 401);
+  if (Array.isArray(body)) {
+    const out = (await Promise.all(body.map((m) => handleMessage(ctx, m)))).filter(Boolean);
+    return out.length ? json(out) : new Response(null, { status: 202, headers: CORS });
+  }
+  const res = await handleMessage(ctx, body);
+  return res ? json(res) : new Response(null, { status: 202, headers: CORS });
+}
