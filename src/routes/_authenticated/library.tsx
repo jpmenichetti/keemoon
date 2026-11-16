@@ -1,3 +1,4 @@
+import { PlanDates } from "@/components/app/plan-dates";
 import { MoonPhase } from "@/components/app/moon";
 import { useT } from "@/lib/i18n";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -52,7 +53,7 @@ function LibraryPage() {
                 <Link to="/plan" search={{ id: p.id }} className="text-xl font-semibold hover:text-primary">{p.is_demo ? label(p.topic) : p.topic}</Link>
                 <span className="flex shrink-0 items-center gap-2 text-xs capitalize text-muted-foreground">{p.status === "completed" && <MoonPhase fraction={1} label={t("Full moon")} className="size-6" />}{label(p.status)}</span>
               </div>
-              <p className="text-xs text-muted-foreground">{[p.start_date, p.end_date].filter(Boolean).map((d) => date(d)).join(" → ")}</p>
+              <PlanDates plan={p} className="text-xs text-muted-foreground" />
               <div className="mt-4 space-y-2">
                 <p className="text-sm text-muted-foreground">{t("Progress")} · {number(done)} / {number(p.bits.length)} {t("bits")}</p>
                 <Progress value={p.bits.length ? done / p.bits.length * 100 : 0} />

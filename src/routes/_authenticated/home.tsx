@@ -1,3 +1,4 @@
+import { PlanDates } from "@/components/app/plan-dates";
 import { useT } from "@/lib/i18n";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
@@ -61,6 +62,7 @@ function HomePage() {
         <p className="text-xs font-semibold uppercase tracking-widest text-primary">{t("This month")}</p>
         <h1 className="mt-1 text-3xl font-semibold leading-tight">{p.is_demo ? label(p.topic) : p.topic}</h1>
         {p.goal && <p className="mt-2 text-muted-foreground">{p.is_demo ? label(p.goal) : p.goal}</p>}
+        <PlanDates plan={p} className="mt-2 text-xs text-muted-foreground" />
         <div className="mt-5 grid grid-cols-1 sm:grid-cols-[1fr_auto] items-center gap-4 rounded-2xl bg-card p-4 shadow-soft">
           <MoonProgress done={done} total={bits.length} />
           <div className="flex items-center gap-1.5 border-l border-border pl-4">

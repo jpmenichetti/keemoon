@@ -82,13 +82,12 @@ describe.skipIf(!enabled)("plan lifecycle through the MCP endpoint", () => {
     const r = await requireDb().from("plans").insert({ user_id: userId, topic: "Forbidden", status: "queued" });
     expect(r.error?.code).toBe("23505");
   });
-  it("activates the queued plan on final review with local Monday and a 28-day span", async () => {
+  it("activates the queued plan on final review starting today locally with a 28-day estimate", async () => {
     const result = await call("save_final_review", { plan_id: a, content: "Review" });
     expect(result.next_plan.id).toBe(b);
     expect(result.next_plan.topic).toBe("Queued");
     const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Pacific/Kiritimati" }).format(new Date());
     const expected = new Date(`${today}T00:00:00Z`);
-    expected.setUTCDate(expected.getUTCDate() + (8 - (expected.getUTCDay() || 7)) % 7);
     expect(result.next_plan.start_date).toBe(expected.toISOString().slice(0, 10));
     const p = (await plans()).find(p => p.id === b);
     expect(p?.status).toBe("active");

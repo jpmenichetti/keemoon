@@ -1,3 +1,4 @@
+import { PlanDates } from "@/components/app/plan-dates";
 import { MoonProgress } from "@/components/app/moon";
 import { useT } from "@/lib/i18n";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -25,6 +26,7 @@ function PlanPage() {
     <div>
       <PageTitle eyebrow={`${t("Plan")} · ${label(plan.status)}`} title={plan.is_demo ? label(plan.topic) : plan.topic}>
         <p>{t("Mon\u2013Fri daily bits \u00b7 Saturday review \u00b7 Sunday off")}</p>
+        <PlanDates plan={plan} className="mt-1 text-xs" />
       </PageTitle>
       <div className="mb-8 max-w-sm"><MoonProgress done={bits.filter((b) => b.status === "done").length} total={bits.length} /></div>
       <div className="space-y-8">

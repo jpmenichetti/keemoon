@@ -176,6 +176,7 @@ export type Database = {
       }
       plans: {
         Row: {
+          completed_at: string | null
           created_at: string
           end_date: string | null
           final_review: string | null
@@ -190,6 +191,7 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          completed_at?: string | null
           created_at?: string
           end_date?: string | null
           final_review?: string | null
@@ -204,6 +206,7 @@ export type Database = {
           user_id?: string
         }
         Update: {
+          completed_at?: string | null
           created_at?: string
           end_date?: string | null
           final_review?: string | null
