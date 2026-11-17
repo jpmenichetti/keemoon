@@ -36,6 +36,43 @@ export function recentCompletion(plan: { status: string; completed_at: string | 
 
 export type CardData = { topic: string; language: string; name: string; weeks: number; bits: number; start: string | null; completed: string | null; highlights: string[] };
 
+// Seeded PRNG so the texture is identical on every render of the card.
+function mulberry32(seed: number) {
+  let state = seed;
+  return () => {
+    state |= 0; state = (state + 0x6d2b79f5) | 0;
+    let t = Math.imul(state ^ (state >>> 15), 1 | state);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+// Subtle lunar-surface texture: fine regolith speckle plus soft craters,
+// drawn at very low alpha so the paper background stays calm and readable.
+export function drawLunarTexture(ctx: CanvasRenderingContext2D, ink: string, seed = 20261117) {
+  const rand = mulberry32(seed);
+  for (let i = 0; i < 900; i++) {
+    ctx.globalAlpha = 0.015 + rand() * 0.03;
+    ctx.fillStyle = ink;
+    ctx.fillRect(rand() * CARD_WIDTH, rand() * CARD_HEIGHT, 1 + rand() * 1.5, 1 + rand() * 1.5);
+  }
+  ctx.filter = "blur(2px)";
+  for (let i = 0; i < 30; i++) {
+    const x = rand() * CARD_WIDTH, y = rand() * CARD_HEIGHT;
+    const r = 10 + rand() * 60;
+    ctx.globalAlpha = 0.018 + rand() * 0.022;
+    ctx.strokeStyle = ink; ctx.lineWidth = 2 + rand() * 3;
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.stroke();
+    const shade = ctx.createRadialGradient(x + r * 0.3, y + r * 0.3, r * 0.2, x, y, r);
+    shade.addColorStop(0, ink); shade.addColorStop(1, "transparent");
+    ctx.globalAlpha = 0.02;
+    ctx.fillStyle = shade;
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.filter = "none";
+  ctx.globalAlpha = 1;
+}
+
 export async function renderFullMoonCard(data: CardData): Promise<Blob> {
   await Promise.all([document.fonts.load('500 48px "Keemoon Card Sans"'), document.fonts.load('400 64px "Keemoon Card Serif"')]);
   if (!document.fonts.check('500 48px "Keemoon Card Sans"') || !document.fonts.check('400 64px "Keemoon Card Serif"')) throw new Error("Card fonts unavailable");
@@ -47,6 +84,7 @@ export async function renderFullMoonCard(data: CardData): Promise<Blob> {
   const color = (key: string) => tokens.getPropertyValue(key).trim();
   const sans = '"Keemoon Card Sans"'; const serif = '"Keemoon Card Serif"';
   ctx.fillStyle = color("--background"); ctx.fillRect(0, 0, CARD_WIDTH, CARD_HEIGHT);
+  drawLunarTexture(ctx, color("--foreground"));
   ctx.textAlign = "center"; ctx.textBaseline = "top";
   const text = (value: string, y: number, size: number, family = sans, ink = "--foreground") => {
     ctx.font = `${family === sans ? 500 : 400} ${size}px ${family}`;
