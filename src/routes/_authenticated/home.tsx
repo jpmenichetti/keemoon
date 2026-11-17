@@ -3,7 +3,10 @@ import { useT } from "@/lib/i18n";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Flame, ArrowRight, MessageCircle } from "lucide-react";
-import { fetchPlanFull, fetchAllDoneDates, fetchQueuedPlan } from "@/lib/api";
+import { fetchPlanFull, fetchAllDoneDates, fetchQueuedPlan, fetchLatestCompletedPlan } from "@/lib/api";
+import { FullMoonCard } from "@/components/app/full-moon-card";
+import { MoonPhase } from "@/components/app/moon";
+import { recentCompletion } from "@/lib/full-moon-card";
 import { useServerFn } from "@tanstack/react-start";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
@@ -22,6 +25,7 @@ export const Route = createFileRoute("/_authenticated/home")({
 function HomePage() {
   const { t, label, number, dayLabel, errorMessage } = useT();
   const queued = useQuery({ queryKey: ["queuedPlan"], queryFn: fetchQueuedPlan });
+  const latest = useQuery({ queryKey: ["latestCompleted"], queryFn: fetchLatestCompletedPlan });
   const change = useServerFn(changePlan);
   const qc = useQueryClient();
   const [busy, setBusy] = useState(false);
@@ -31,6 +35,11 @@ function HomePage() {
   if (plan.isLoading) return <p className="text-muted-foreground">{t("Loading\u2026")}</p>;
   if (!plan.data) {
     return (
+      <div className="space-y-6">
+        {latest.data && recentCompletion(latest.data) && <section className="rounded-lg border border-border bg-card p-5 shadow-soft">
+          <div className="mb-4 flex items-center gap-3"><MoonPhase fraction={1} label={t("Full moon")} /><div className="min-w-0"><h2 className="text-xl">{t("A full moon to celebrate")}</h2><p className="break-words text-sm text-muted-foreground">{latest.data.topic}</p></div></div>
+          <FullMoonCard plan={latest.data} />
+        </section>}
       <div className="rounded-2xl border border-dashed border-border bg-card p-8 text-center shadow-soft">
         <MessageCircle className="mx-auto size-8 text-primary" />
         <h1 className="mt-4 text-2xl font-semibold">{t("No active plan")}</h1>
@@ -40,6 +49,7 @@ function HomePage() {
         <Link to="/setup" className="mt-4 inline-block text-sm text-primary underline underline-offset-4">
           {t("How to connect Claude")}
         </Link>
+      </div>
       </div>
     );
   }

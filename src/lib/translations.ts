@@ -1,4 +1,12 @@
 export const spanish = {
+  "Your full moon card": "Tu tarjeta de luna llena",
+  "Download image": "Descargar imagen",
+  "Share": "Compartir",
+  "Name": "Nombre",
+  "What I learned": "Lo que aprendí",
+  "Highlight": "Aprendizaje",
+  "Highlights saved": "Aprendizajes guardados",
+  "A full moon to celebrate": "Una luna llena para celebrar",
   "Home": "Inicio",
   "How it works": "Cómo funciona",
   "Plan with Claude": "Planifica con Claude",

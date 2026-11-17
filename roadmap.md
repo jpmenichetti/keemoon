@@ -7,4 +7,5 @@
 - [x] Rename the app and connector to Keemoon, preserving URLs and keys.
 - [x] Add crescent branding, favicon, moon progress and completed-plan moons.
 - [x] Verify bilingual sign-in and moon progress; do not publish.
-- [ ] Signed-in button verification is blocked because approval to sign in as the temporary account is unavailable.
+- [x] Add private full moon card preview, editable name/highlights, PNG download and supported file sharing.
+- [x] Extend final review highlights and test validation, card layout, mobile/desktop exports; clean fixtures; do not publish.

@@ -296,7 +296,7 @@ const tools: Tool[] = [
   {
     name: "save_final_review",
     description: "Save the end-of-month final review (markdown, in the plan's language) and mark the plan completed. Call after the last bits are done and you've written the review with the user.",
-    schema: z.object({ plan_id: uuid, content: z.string().min(1) }),
+    schema: z.object({ plan_id: uuid, content: z.string().min(1), highlights: z.array(z.string().trim().min(1).max(90)).min(1).max(3).optional() }),
     run: async (ctx, a) => {
       return transitionPlan(ctx.db, ctx.userId, "final_review", a);
     },

@@ -152,3 +152,26 @@ export async function removePreference(id: string) {
 export async function fetchQueuedPlan() {
   return check(await supabase.from("plans").select("*").eq("status", "queued").maybeSingle());
 }
+
+export async function fetchLatestCompletedPlan() {
+  return check(await supabase.from("plans").select("*").eq("status", "completed").order("completed_at", { ascending: false, nullsFirst: false }).limit(1).maybeSingle());
+}
+
+export async function fetchCardCounts(id: string) {
+  const [weeks, bits] = await Promise.all([
+    supabase.from("weeks").select("id").eq("plan_id", id),
+    supabase.from("bits").select("status").eq("plan_id", id),
+  ]);
+  return { weeks: list(weeks).length, bits: list(bits).filter(b => b.status === "done").length };
+}
+
+export async function savePlanHighlights(id: string, highlights: string[]) {
+  const result = check(await supabase.from("plans").update({ highlights }).eq("id", id).eq("status", "completed").select("id").single());
+  if (!result) throw new Error("Plan not found");
+}
+
+export async function fetchDisplayName() {
+  const { data, error } = await supabase.auth.getUser();
+  if (error) throw error;
+  return String(data.user?.user_metadata['full_name'] ?? data.user?.user_metadata['name'] ?? "");
+}

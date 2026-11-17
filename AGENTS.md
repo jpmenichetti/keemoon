@@ -38,3 +38,4 @@ use the editor.
 - UI localization uses a typed dictionary and a root language provider; browser detection runs after hydration, and owner-scoped settings override the local choice after sign-in so language follows the account across devices.
 - All plan lifecycle mutations use the caller-scoped plan_lifecycle transaction through transitionPlan; its shared activate_queued_plan helper and per-user lock keep queue activation and replacement atomic across MCP and UI paths.
 - Share SVG branding and accessible moon progress in the app moon module; derive illumination from the tested moon-phase helper so Home and Plan use the same completion ratio.
+- Full moon cards are private browser-generated canvases with bundled fonts and one PNG shared by preview/download/share; persist only owner-scoped highlights, never the temporary display name or image.

@@ -83,7 +83,10 @@ describe.skipIf(!enabled)("plan lifecycle through the MCP endpoint", () => {
     expect(r.error?.code).toBe("23505");
   });
   it("activates the queued plan on final review starting today locally with a 28-day estimate", async () => {
-    const result = await call("save_final_review", { plan_id: a, content: "Review" });
+    const result = await call("save_final_review", { plan_id: a, content: "Review", highlights: ["How surgical robots scale and filter movement"] });
+    const completed = await requireDb().from("plans").select("highlights, completed_at").eq("id", a).single();
+    expect(completed.data?.highlights).toEqual(["How surgical robots scale and filter movement"]);
+    expect(completed.data?.completed_at).toBeTruthy();
     expect(result.next_plan.id).toBe(b);
     expect(result.next_plan.topic).toBe("Queued");
     const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Pacific/Kiritimati" }).format(new Date());
@@ -102,6 +105,13 @@ describe.skipIf(!enabled)("plan lifecycle through the MCP endpoint", () => {
     expect((await call("resume_plan", { plan_id: b })).ok).toBe(true);
     expect((await call("get_progress", { plan_id: b })).done).toBe(1);
     expect((await call("get_next_bit")).bit.position).toBe(2);
+  });
+  it("limits final review highlights to one through three strings of at most 90 characters", async () => {
+    for (const highlights of [[], ["a", "b", "c", "d"], ["x".repeat(91)]]) {
+      expect((await call("save_final_review", { plan_id: a, content: "Review", highlights })).isError).toBe(true);
+    }
+    expect((await call("save_final_review", { plan_id: a, content: "Review", highlights: ["x".repeat(90), "Second", "Third"] })).ok).toBe(true);
+    expect((await requireDb().from("plans").select("highlights").eq("id", a).single()).data?.highlights).toEqual(["x".repeat(90), "Second", "Third"]);
   });
   it("pausing automatically activates the queued plan", async () => {
     c = (await call("create_plan", outline("Next", { mode: "queue" }))).plan_id;

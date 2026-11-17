@@ -9,6 +9,25 @@
 @source "../src";
 @import "tw-animate-css";
 
+@font-face {
+  font-family: "Keemoon Card Sans";
+  src: url("@fontsource/figtree/files/figtree-latin-500-normal.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+}
+@font-face {
+  font-family: "Keemoon Card Serif";
+  src: url("@fontsource/newsreader/files/newsreader-latin-400-normal.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+}
+@font-face {
+  font-family: "Keemoon Card Sans";
+  src: url("@fontsource/figtree/files/figtree-latin-500-italic.woff2") format("woff2");
+  font-weight: 500;
+  font-style: italic;
+}
+
 @custom-variant dark (&:is(.dark *));
 
 /*

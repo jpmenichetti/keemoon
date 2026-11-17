@@ -181,6 +181,7 @@ export type Database = {
           end_date: string | null
           final_review: string | null
           goal: string | null
+          highlights: string[] | null
           id: string
           is_demo: boolean
           language: string
@@ -196,6 +197,7 @@ export type Database = {
           end_date?: string | null
           final_review?: string | null
           goal?: string | null
+          highlights?: string[] | null
           id?: string
           is_demo?: boolean
           language?: string
@@ -211,6 +213,7 @@ export type Database = {
           end_date?: string | null
           final_review?: string | null
           goal?: string | null
+          highlights?: string[] | null
           id?: string
           is_demo?: boolean
           language?: string
@@ -399,6 +402,7 @@ export type Database = {
         Args: { _action: string; _args?: Json; _user_id: string }
         Returns: Json
       }
+      valid_plan_highlights: { Args: { items: string[] }; Returns: boolean }
     }
     Enums: {
       app_role: "owner" | "member"
