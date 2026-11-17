@@ -20,6 +20,8 @@ import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticat
 import { Route as AuthenticatedSetupRouteImport } from './routes/_authenticated/setup'
 import { Route as ApiMcpRouteImport } from './routes/api/mcp'
 import { Route as AuthenticatedBitsIdRouteImport } from './routes/_authenticated/bits.$id'
+import { Route as AuthenticatedExploreIndexRouteImport } from './routes/_authenticated/explore/index'
+import { Route as AuthenticatedExploreIdRouteImport } from './routes/_authenticated/explore/$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -75,6 +77,17 @@ const AuthenticatedBitsIdRoute = AuthenticatedBitsIdRouteImport.update({
   path: '/bits/$id',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedExploreIndexRoute =
+  AuthenticatedExploreIndexRouteImport.update({
+    id: '/explore/',
+    path: '/explore/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedExploreIdRoute = AuthenticatedExploreIdRouteImport.update({
+  id: '/explore/$id',
+  path: '/explore/$id',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -87,6 +100,8 @@ export interface FileRoutesByFullPath {
   '/setup': typeof AuthenticatedSetupRoute
   '/api/mcp': typeof ApiMcpRoute
   '/bits/$id': typeof AuthenticatedBitsIdRoute
+  '/explore/$id': typeof AuthenticatedExploreIdRoute
+  '/explore/': typeof AuthenticatedExploreIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -99,6 +114,8 @@ export interface FileRoutesByTo {
   '/setup': typeof AuthenticatedSetupRoute
   '/api/mcp': typeof ApiMcpRoute
   '/bits/$id': typeof AuthenticatedBitsIdRoute
+  '/explore/$id': typeof AuthenticatedExploreIdRoute
+  '/explore': typeof AuthenticatedExploreIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -113,6 +130,8 @@ export interface FileRoutesById {
   '/_authenticated/setup': typeof AuthenticatedSetupRoute
   '/api/mcp': typeof ApiMcpRoute
   '/_authenticated/bits/$id': typeof AuthenticatedBitsIdRoute
+  '/_authenticated/explore/$id': typeof AuthenticatedExploreIdRoute
+  '/_authenticated/explore/': typeof AuthenticatedExploreIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -127,6 +146,8 @@ export interface FileRouteTypes {
     | '/setup'
     | '/api/mcp'
     | '/bits/$id'
+    | '/explore/$id'
+    | '/explore/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -139,6 +160,8 @@ export interface FileRouteTypes {
     | '/setup'
     | '/api/mcp'
     | '/bits/$id'
+    | '/explore/$id'
+    | '/explore'
   id:
     | '__root__'
     | '/'
@@ -152,6 +175,8 @@ export interface FileRouteTypes {
     | '/_authenticated/setup'
     | '/api/mcp'
     | '/_authenticated/bits/$id'
+    | '/_authenticated/explore/$id'
+    | '/_authenticated/explore/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -239,6 +264,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedBitsIdRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/explore/': {
+      id: '/_authenticated/explore/'
+      path: '/explore'
+      fullPath: '/explore/'
+      preLoaderRoute: typeof AuthenticatedExploreIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/explore/$id': {
+      id: '/_authenticated/explore/$id'
+      path: '/explore/$id'
+      fullPath: '/explore/$id'
+      preLoaderRoute: typeof AuthenticatedExploreIdRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
   }
 }
 
@@ -251,6 +290,8 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedSettingsRoute: typeof AuthenticatedSettingsRoute
   AuthenticatedSetupRoute: typeof AuthenticatedSetupRoute
   AuthenticatedBitsIdRoute: typeof AuthenticatedBitsIdRoute
+  AuthenticatedExploreIdRoute: typeof AuthenticatedExploreIdRoute
+  AuthenticatedExploreIndexRoute: typeof AuthenticatedExploreIndexRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
@@ -262,6 +303,8 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedSettingsRoute: AuthenticatedSettingsRoute,
   AuthenticatedSetupRoute: AuthenticatedSetupRoute,
   AuthenticatedBitsIdRoute: AuthenticatedBitsIdRoute,
+  AuthenticatedExploreIdRoute: AuthenticatedExploreIdRoute,
+  AuthenticatedExploreIndexRoute: AuthenticatedExploreIndexRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =

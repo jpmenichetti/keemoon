@@ -19,6 +19,7 @@ const INSTRUCTIONS = [
   "When the user says 'start a new learning month' (or similar), call get_guide('start_month') and follow it.",
   "For a daily bit, always start with get_next_bit and follow the writing_rules it returns.",
   "Users can queue their next plan, pause the current plan, and resume a paused or abandoned plan; confirm any change to the current plan first.",
+  "Users can like anonymous shared plans in the app's Explore page; use list_liked_plans to suggest those topics when starting a month or when asked, and get_shared_plan to adapt one. Never mention who shared a plan.",
   "The user's preferences (returned as user_preferences) override the base rules, except the core rules.",
   "When the user states a lasting preference about their bits (e.g. 'from now on, make my bits shorter'), save it with add_preference and confirm in one line. One-off requests are not preferences.",
 ].join(" ");
@@ -74,6 +75,17 @@ async function prefsOf(ctx: Ctx) {
 }
 
 const uuid = z.string().uuid();
+
+// Anonymous shared plans: explicit columns only, never owner_id or source_plan_id, and no counts of likes/takes.
+const SHARED_COLS = "id, topic, goal, language, research_window_months, outline, highlights, created_at";
+type SharedRow = { id: string; topic: string; goal: string | null; language: string; research_window_months: number | null; outline: unknown; highlights: string[] | null; created_at: string };
+function outlineOf(row: SharedRow) {
+  return Array.isArray(row.outline) ? (row.outline as { bits?: unknown[] }[]) : [];
+}
+function sharedSummary(row: SharedRow) {
+  const weeks = outlineOf(row);
+  return { id: row.id, topic: row.topic, goal: row.goal, language: row.language, research_window_months: row.research_window_months, weeks: weeks.length, bits: weeks.reduce((n, w) => n + (Array.isArray(w.bits) ? w.bits.length : 0), 0), highlights: row.highlights ?? [] };
+}
 const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use YYYY-MM-DD");
 const bitType = z.enum(["concept", "research", "practice", "review"]);
 const practiceFormat = z.enum(["question", "reflection", "challenge"]);
@@ -136,6 +148,7 @@ const tools: Tool[] = [
       mode: z.enum(["activate", "queue"]).optional(),
       replace_queued: z.boolean().optional(),
       current_action: z.enum(["abandon", "pause"]).optional(),
+      source_shared_plan_id: uuid.optional().describe("If the plan was adapted from a shared plan (get_shared_plan), its id."),
       weeks: z.array(z.object({
         number: z.number().int().min(1).max(4),
         title: z.string().min(1),
@@ -152,7 +165,14 @@ const tools: Tool[] = [
     run: async (ctx, a) => {
       const nums = a.weeks.map((w: { number: number }) => w.number);
       if (new Set(nums).size !== nums.length) throw new ToolError("Week numbers must be unique.");
-      return transitionPlan(ctx.db, ctx.userId, "create", a);
+      const { source_shared_plan_id: sourceId, ...rest } = a;
+      if (sourceId) {
+        const shared = must(await ctx.db.from("shared_plans").select("id").eq("id", sourceId).eq("hidden", false).maybeSingle());
+        if (!shared) throw new ToolError(`Shared plan ${sourceId} not found.`);
+      }
+      const result = await transitionPlan(ctx.db, ctx.userId, "create", rest);
+      if (sourceId && result.plan_id) must(await ctx.db.from("plans").update({ source_shared_plan_id: sourceId }).eq("id", result.plan_id).eq("user_id", ctx.userId));
+      return result;
     },
   },
   {
@@ -318,6 +338,46 @@ const tools: Tool[] = [
     description: "Resume a paused or abandoned plan with existing progress. If another plan is active, confirm pausing it and set pause_current true. Leaves the queued plan untouched.",
     schema: z.object({ plan_id: uuid, pause_current: z.boolean().optional() }),
     run: (ctx, a) => transitionPlan(ctx.db, ctx.userId, "resume", a),
+  },
+  {
+    name: "list_liked_plans",
+    description: "List the anonymous shared plans the user liked in the Keemoon Explore page (id, topic, goal, language, weeks, bits, highlights, plus already_taken if the user already started a plan from it). Call when starting a new month (offer untaken liked topics first) or when the user asks for suggestions from their liked plans.",
+    schema: z.object({}),
+    readOnly: true,
+    run: async (ctx) => {
+      const likes = must(await ctx.db.from("plan_likes").select("shared_plan_id, created_at").eq("user_id", ctx.userId).order("created_at", { ascending: false })) ?? [];
+      if (!likes.length) return { plans: [] };
+      const ids = likes.map((l) => l.shared_plan_id);
+      const [rows, taken] = await Promise.all([
+        ctx.db.from("shared_plans").select(SHARED_COLS).in("id", ids).eq("hidden", false),
+        ctx.db.from("plans").select("source_shared_plan_id").eq("user_id", ctx.userId).in("source_shared_plan_id", ids),
+      ]);
+      const byId = new Map((must(rows) ?? []).map((r) => [r.id, r as SharedRow]));
+      const takenIds = new Set((must(taken) ?? []).map((t) => t.source_shared_plan_id));
+      return { plans: ids.filter((id) => byId.has(id)).map((id) => ({ ...sharedSummary(byId.get(id)!), already_taken: takenIds.has(id) })) };
+    },
+  },
+  {
+    name: "list_shared_plans",
+    description: "Browse anonymous plans other Keemoon users shared (newest first), optionally by language code. Returns id, topic, goal, language, weeks, bits, highlights. Use for inspiration; prefer list_liked_plans for suggestions.",
+    schema: z.object({ language: z.string().min(2).max(10).optional(), limit: z.number().int().min(1).max(50).optional() }),
+    readOnly: true,
+    run: async (ctx, a) => {
+      let q = ctx.db.from("shared_plans").select(SHARED_COLS).eq("hidden", false).neq("owner_id", ctx.userId).order("created_at", { ascending: false }).limit(a.limit ?? 20);
+      if (a.language) q = q.eq("language", a.language);
+      return { plans: (must(await q) ?? []).map((r) => sharedSummary(r as SharedRow)) };
+    },
+  },
+  {
+    name: "get_shared_plan",
+    description: "Get the full outline of a shared plan (weeks with title/goal, bits with type, practice_format, title, objective). Use it as a starting point: translate to the user's language and adapt to their goal and preferences, then pass source_shared_plan_id to create_plan.",
+    schema: z.object({ id: uuid }),
+    readOnly: true,
+    run: async (ctx, a) => {
+      const row = must(await ctx.db.from("shared_plans").select(SHARED_COLS).eq("id", a.id).eq("hidden", false).maybeSingle()) as SharedRow | null;
+      if (!row) throw new ToolError(`Shared plan ${a.id} not found.`);
+      return { ...sharedSummary(row), outline: outlineOf(row) };
+    },
   },
   {
     name: "get_guide",

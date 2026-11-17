@@ -9,6 +9,7 @@ import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { fetchCardCounts, fetchDisplayName, savePlanHighlights, type Plan } from "@/lib/api";
 import { downloadCard, renderFullMoonCard } from "@/lib/full-moon-card";
 import { useT } from "@/lib/i18n";
+import { SharePlan } from "@/components/app/share-plan";
 
 export function FullMoonCard({ plan }: { plan: Plan }) {
   const { t, errorMessage } = useT();
@@ -101,6 +102,7 @@ export function FullMoonCard({ plan }: { plan: Plan }) {
                 });
               }}><Share2 />{t("Share")}</Button>}
             </div>
+            <div className="border-t border-border pt-4"><SharePlan plan={plan} /></div>
           </div>
         </div>
       </DialogContent>

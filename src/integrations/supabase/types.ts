@@ -174,6 +174,32 @@ export type Database = {
           },
         ]
       }
+      plan_likes: {
+        Row: {
+          created_at: string
+          shared_plan_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          shared_plan_id: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          shared_plan_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "plan_likes_shared_plan_id_fkey"
+            columns: ["shared_plan_id"]
+            isOneToOne: false
+            referencedRelation: "shared_plans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       plans: {
         Row: {
           completed_at: string | null
@@ -186,6 +212,7 @@ export type Database = {
           is_demo: boolean
           language: string
           research_window_months: number | null
+          source_shared_plan_id: string | null
           start_date: string | null
           status: Database["public"]["Enums"]["plan_status"]
           topic: string
@@ -202,6 +229,7 @@ export type Database = {
           is_demo?: boolean
           language?: string
           research_window_months?: number | null
+          source_shared_plan_id?: string | null
           start_date?: string | null
           status?: Database["public"]["Enums"]["plan_status"]
           topic: string
@@ -218,6 +246,7 @@ export type Database = {
           is_demo?: boolean
           language?: string
           research_window_months?: number | null
+          source_shared_plan_id?: string | null
           start_date?: string | null
           status?: Database["public"]["Enums"]["plan_status"]
           topic?: string
@@ -270,6 +299,48 @@ export type Database = {
           ui_language?: string | null
           updated_at?: string
           user_id?: string
+        }
+        Relationships: []
+      }
+      shared_plans: {
+        Row: {
+          created_at: string
+          goal: string | null
+          hidden: boolean
+          highlights: string[] | null
+          id: string
+          language: string
+          outline: Json
+          owner_id: string
+          research_window_months: number | null
+          source_plan_id: string | null
+          topic: string
+        }
+        Insert: {
+          created_at?: string
+          goal?: string | null
+          hidden?: boolean
+          highlights?: string[] | null
+          id?: string
+          language?: string
+          outline?: Json
+          owner_id: string
+          research_window_months?: number | null
+          source_plan_id?: string | null
+          topic: string
+        }
+        Update: {
+          created_at?: string
+          goal?: string | null
+          hidden?: boolean
+          highlights?: string[] | null
+          id?: string
+          language?: string
+          outline?: Json
+          owner_id?: string
+          research_window_months?: number | null
+          source_plan_id?: string | null
+          topic?: string
         }
         Relationships: []
       }
@@ -388,6 +459,8 @@ export type Database = {
     }
     Functions: {
       activate_queued_plan: { Args: { _user_id: string }; Returns: Json }
+      explore_plan: { Args: { _id: string }; Returns: Json }
+      explore_plans: { Args: never; Returns: Json }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -396,12 +469,41 @@ export type Database = {
         Returns: boolean
       }
       is_invited: { Args: never; Returns: boolean }
+      my_shared_plans: {
+        Args: never
+        Returns: {
+          id: string
+          source_plan_id: string
+        }[]
+      }
       owns_bit: { Args: { _bit_id: string }; Returns: boolean }
       owns_plan: { Args: { _plan_id: string }; Returns: boolean }
       plan_lifecycle: {
         Args: { _action: string; _args?: Json; _user_id: string }
         Returns: Json
       }
+      set_shared_plan_hidden: {
+        Args: { _hidden: boolean; _id: string }
+        Returns: undefined
+      }
+      share_plan: {
+        Args: {
+          _goal: string
+          _highlights: string[]
+          _outline: Json
+          _plan_id: string
+          _topic: string
+        }
+        Returns: string
+      }
+      shared_plan_card: {
+        Args: {
+          _uid: string
+          s: Database["public"]["Tables"]["shared_plans"]["Row"]
+        }
+        Returns: Json
+      }
+      unshare_plan: { Args: { _id: string }; Returns: undefined }
       valid_plan_highlights: { Args: { items: string[] }; Returns: boolean }
     }
     Enums: {

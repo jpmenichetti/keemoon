@@ -57,6 +57,20 @@
       "when": 1794904758697,
       "tag": "0007_full_moon_highlights",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1794913179269,
+      "tag": "0008_shared_plans_and_likes",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1794913404761,
+      "tag": "0009_lock_shared_plans_direct_access",
+      "breakpoints": true
     }
   ]
 }

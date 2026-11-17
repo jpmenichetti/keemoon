@@ -1,5 +1,6 @@
 import { PlanDates } from "@/components/app/plan-dates";
 import { MoonProgress } from "@/components/app/moon";
+import { SharePlan } from "@/components/app/share-plan";
 import { FullMoonCard } from "@/components/app/full-moon-card";
 import { useT } from "@/lib/i18n";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -29,7 +30,7 @@ function PlanPage() {
         <p>{t("Mon\u2013Fri daily bits \u00b7 Saturday review \u00b7 Sunday off")}</p>
         <PlanDates plan={plan} className="mt-1 text-xs" />
       </PageTitle>
-      {plan.status === "completed" && <div className="mb-6"><FullMoonCard plan={plan} /></div>}
+      {plan.status === "completed" && <div className="mb-6 flex flex-wrap items-center gap-2"><FullMoonCard plan={plan} /><SharePlan plan={plan} /></div>}
       <div className="mb-8 max-w-sm"><MoonProgress done={bits.filter((b) => b.status === "done").length} total={bits.length} /></div>
       <div className="space-y-8">
         {weeks.map((w) => (

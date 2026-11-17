@@ -2,7 +2,7 @@ import { MoonMark } from "@/components/app/moon";
 import { useT, LanguageSwitcher } from "@/lib/i18n";
 import { createFileRoute, redirect, Outlet, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Home, CalendarDays, Library, Settings, Plug, Users, LogOut, ScrollText } from "lucide-react";
+import { Home, CalendarDays, Library, Settings, Plug, Users, Compass, LogOut, ScrollText } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { fetchGate } from "@/lib/api";
 import { Button } from "@/components/ui/button";
@@ -35,6 +35,7 @@ const tabs = [
   { to: "/home", label: "Home", icon: Home },
   { to: "/plan", label: "Plan", icon: CalendarDays },
   { to: "/library", label: "Library", icon: Library },
+  { to: "/explore", label: "Explore", icon: Compass },
   { to: "/settings", label: "Settings", icon: Settings },
 ] as const;
 
@@ -109,7 +110,7 @@ function AppShell() {
         <Outlet />
       </main>
       <nav className="fixed inset-x-0 bottom-0 z-10 border-t border-border bg-card md:hidden">
-        <div className="mx-auto grid max-w-md grid-cols-4">
+        <div className="mx-auto grid max-w-md grid-cols-5">
           {tabs.map((t) => (
             <Link
               key={t.to}

@@ -1,5 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
-import type { Database } from "@/integrations/supabase/types";
+import type { Database, Json } from "@/integrations/supabase/types";
 
 export type Plan = Database["public"]["Tables"]["plans"]["Row"];
 export type Week = Database["public"]["Tables"]["weeks"]["Row"];
@@ -174,4 +174,37 @@ export async function fetchDisplayName() {
   const { data, error } = await supabase.auth.getUser();
   if (error) throw error;
   return String(data.user?.user_metadata['full_name'] ?? data.user?.user_metadata['name'] ?? "");
+}
+
+// Anonymous shared plans: reads go through security-definer functions that never return who shared them.
+export type SharedBit = { type: BitType; practice_format: string | null; title: string; objective: string | null };
+export type SharedWeek = { number: number; title: string; goal: string | null; bits: SharedBit[] };
+export type SharedCard = { id: string; topic: string; goal: string | null; language: string; weeks: number; bits: number; highlights: string[]; created_at: string; hidden: boolean; liked: boolean };
+export type SharedDetail = SharedCard & { outline: SharedWeek[] };
+
+export async function fetchExplore() {
+  return (check(await supabase.rpc("explore_plans")) ?? []) as unknown as SharedCard[];
+}
+export async function fetchExplorePlan(id: string) {
+  return (check(await supabase.rpc("explore_plan", { _id: id })) ?? null) as unknown as SharedDetail | null;
+}
+export async function setLike(id: string, liked: boolean) {
+  const uid = await getUserId();
+  if (!uid) throw new Error("Not signed in");
+  if (liked) {
+    const r = await supabase.from("plan_likes").insert({ user_id: uid, shared_plan_id: id });
+    if (r.error && r.error.code !== "23505") throw r.error;
+  } else check(await supabase.from("plan_likes").delete().eq("user_id", uid).eq("shared_plan_id", id));
+}
+export async function setSharedHidden(id: string, hidden: boolean) {
+  check(await supabase.rpc("set_shared_plan_hidden", { _id: id, _hidden: hidden }));
+}
+export async function fetchMyShares() {
+  return check(await supabase.rpc("my_shared_plans")) ?? [];
+}
+export async function sharePlan(planId: string, topic: string, goal: string, outline: SharedWeek[], highlights: string[]) {
+  return check(await supabase.rpc("share_plan", { _plan_id: planId, _topic: topic, _goal: goal, _outline: outline as unknown as Json, _highlights: highlights }));
+}
+export async function unsharePlan(id: string) {
+  check(await supabase.rpc("unshare_plan", { _id: id }));
 }
