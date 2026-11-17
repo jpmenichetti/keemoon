@@ -1,3 +1,5 @@
+import { moonLitPath } from "./moon-phase";
+
 export const CARD_WIDTH = 1080;
 export const CARD_HEIGHT = 1350;
 
@@ -54,9 +56,19 @@ export async function renderFullMoonCard(data: CardData): Promise<Blob> {
   ctx.save(); ctx.translate(422, 74); ctx.scale(1.2, 1.2); ctx.fillStyle = color("--primary");
   ctx.fill(new Path2D("M27 4a14 14 0 1 0 1 23A12 12 0 0 1 27 4Z")); ctx.restore();
   ctx.textAlign = "left"; ctx.font = `500 32px ${sans}`; ctx.fillStyle = color("--primary"); ctx.fillText("Keemoon", 475, 80); ctx.textAlign = "center";
-  // Full progress moon: primary illumination and the same primary outline.
-  ctx.beginPath(); ctx.arc(540, 292, 122, 0, Math.PI * 2); ctx.fillStyle = color("--primary"); ctx.fill();
-  ctx.lineWidth = 6; ctx.strokeStyle = color("--primary"); ctx.stroke();
+  // New → crescent → quarter → full, using the shared progress-moon geometry.
+  [0, 0.25, 0.5, 1].forEach((fraction, index) => {
+    ctx.save();
+    ctx.translate(228 + index * 208 - 80, 292 - 80);
+    ctx.scale(2.5, 2.5);
+    ctx.beginPath(); ctx.arc(32, 32, 28, 0, Math.PI * 2);
+    ctx.fillStyle = color("--secondary"); ctx.fill();
+    const litPath = moonLitPath(fraction);
+    if (litPath) { ctx.fillStyle = color("--primary"); ctx.fill(new Path2D(litPath)); }
+    ctx.beginPath(); ctx.arc(32, 32, 28, 0, Math.PI * 2);
+    ctx.lineWidth = 1.5; ctx.strokeStyle = color("--primary"); ctx.stroke();
+    ctx.restore();
+  });
   const es = data.language.toLowerCase().startsWith("es");
   text(es ? "Luna llena" : "Full moon", 451, 38, sans, "--primary");
   const block = (value: string, y: number, height: number, maxSize: number, family = serif) => {
@@ -81,7 +93,7 @@ export async function renderFullMoonCard(data: CardData): Promise<Blob> {
     for (const highlight of data.highlights.slice(0, 3)) y += block(highlight, y, 52, 25, sans) + 12;
   }
   // Separate text runs preserve the italic origin word in the exported pixels.
-  const parts = [es ? "De " : "From ", "kimün", es ? ", 'saber' en mapudungun · keemoon.lovable.app" : ", 'knowledge' in Mapudungun · keemoon.lovable.app"];
+  const parts = [es ? "De " : "From ", "kimün", es ? ", 'saber' en mapudungun · keemoon.toolkas.cl" : ", 'knowledge' in Mapudungun · keemoon.toolkas.cl"];
   ctx.font = `400 20px ${sans}`;
   const widths = parts.map((p, i) => { ctx.font = `${i === 1 ? "italic " : ""}400 20px ${sans}`; return ctx.measureText(p).width; });
   let x = (1080 - widths.reduce((a, b) => a + b, 0)) / 2;

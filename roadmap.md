@@ -9,3 +9,4 @@
 - [x] Verify bilingual sign-in and moon progress; do not publish.
 - [x] Add private full moon card preview, editable name/highlights, PNG download and supported file sharing.
 - [x] Extend final review highlights and test validation, card layout, mobile/desktop exports; clean fixtures; do not publish.
+- [x] Update exported cards to the custom domain and four lunar phases; verify both languages without publishing.
