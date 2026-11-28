@@ -267,7 +267,21 @@ export const spanish = {
   "Name the major systems and what sets them apart.": "Nombra los sistemas principales y sus diferencias.",
   "Summarize recent approvals and launches.": "Resume las aprobaciones y lanzamientos recientes.",
   "Explain surgical robotics to a hospital board.": "Explica la robótica quirúrgica a la dirección de un hospital.",
-  "Reflect on the month and what to explore next.": "Reflexiona sobre el mes y qué explorar después."
+  "Reflect on the month and what to explore next.": "Reflexiona sobre el mes y qué explorar después.",
+  "Connect an app to Keemoon": "Conectar una app a Keemoon",
+  "An app": "Una app",
+  "wants to use Keemoon as you.": "quiere usar Keemoon en tu nombre.",
+  "It will be able to read your plans and lessons and save your notes and progress. Your invitation and privacy rules still apply.": "Podrá leer tus planes y lecciones y guardar tus notas y tu avance. Tu invitación y las reglas de privacidad siguen aplicando.",
+  "Signed in as": "Sesión iniciada como",
+  "Returns to": "Vuelve a",
+  "Allow": "Permitir",
+  "Cancel connection": "Cancelar conexión",
+  "Could not complete the connection. Please try again.": "No se pudo completar la conexión. Inténtalo de nuevo.",
+  "This connection request is missing or has expired. Start again from Claude.": "Esta solicitud de conexión no existe o caducó. Vuelve a empezar desde Claude.",
+  "Add Keemoon in Claude": "Añade Keemoon en Claude",
+  "In Claude, open Settings → Connectors → Add custom connector, name it \"Keemoon\" and paste this address. Claude will ask you to sign in with Google and allow access.": "En Claude, abre Configuración → Conectores → Añadir conector personalizado, llámalo \"Keemoon\" y pega esta dirección. Claude te pedirá iniciar sesión con Google y permitir el acceso.",
+  "Advanced: personal connector URL": "Avanzado: URL personal del conector",
+  "Use this only if signing in from Claude doesn't work for you.": "Úsala solo si iniciar sesión desde Claude no te funciona.",
 } as const;
 export type TranslationKey = keyof typeof spanish;
 export type Language = "en" | "es";

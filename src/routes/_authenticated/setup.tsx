@@ -58,25 +58,47 @@ function ConnectorUrl() {
   );
 }
 
+function ConnectorAddress() {
+  const { t, errorMessage } = useT();
+  const [origin, setOrigin] = useState("");
+  useEffect(() => { setOrigin(window.location.origin); }, []);
+  const url = origin ? `${origin}/api/mcp` : "";
+  return (
+    <div className="mt-2 space-y-2">
+      <p>{t("In Claude, open Settings \u2192 Connectors \u2192 Add custom connector, name it \"Keemoon\" and paste this address. Claude will ask you to sign in with Google and allow access.")}</p>
+      <div className="flex items-center gap-2 rounded-lg border border-border bg-background p-2 pl-3">
+        <code className="flex-1 truncate text-sm text-foreground">{url}</code>
+        <Button size="sm" variant="secondary" disabled={!url} onClick={() => { navigator.clipboard.writeText(url).then(() => toast.success(t("Copied"))).catch((e) => toast.error(errorMessage(e))); }}>
+          <Copy /> {t("Copy")}
+        </Button>
+      </div>
+    </div>
+  );
+}
+
 function SetupPage() {
   const { t, label, date, number, dayLabel, errorMessage } = useT();
   return (
     <div>
       <PageTitle title={t("Connect Claude")}>{t("Claude plans your month and writes each lesson. Set it up once.")}</PageTitle>
       <ol className="space-y-4">
-        <Step n={1} title={t("Your personal connector URL")}>
-          <ConnectorUrl />
+        <Step n={1} title={t("Add Keemoon in Claude")}>
+          <ConnectorAddress />
         </Step>
-        <Step n={2} title={t("In Claude, add it as a custom connector")}>
-          {t("In Claude, open Settings \u2192 Connectors \u2192 Add custom connector, give it a name like \"Keemoon\", and paste your URL.")}
-        </Step>
-        <Step n={3} title={t("In any Claude chat, say \"start a new learning month\"")}>
+        <Step n={2} title={t("In any Claude chat, say \"start a new learning month\"")}>
           {t("Claude will ask your time zone and daily time, build your plan with you and create your daily scheduled task.")}
         </Step>
-        <Step n={4} title={t("Optional: tell Claude your preferences")}>
+        <Step n={3} title={t("Optional: tell Claude your preferences")}>
           {t("Say things like \"make my bits shorter\", or add them in Settings under My preferences.")}
         </Step>
       </ol>
+      <details className="mt-6 rounded-2xl bg-card p-5 shadow-soft">
+        <summary className="cursor-pointer font-semibold">{t("Advanced: personal connector URL")}</summary>
+        <div className="mt-2 space-y-2 text-sm text-muted-foreground">
+          <p>{t("Use this only if signing in from Claude doesn't work for you.")} {t("In Claude, open Settings \u2192 Connectors \u2192 Add custom connector, give it a name like \"Keemoon\", and paste your URL.")}</p>
+          <ConnectorUrl />
+        </div>
+      </details>
     </div>
   );
 }

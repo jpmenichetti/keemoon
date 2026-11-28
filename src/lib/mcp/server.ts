@@ -6,6 +6,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { computeStreak, nextBit } from "@/lib/streak";
 import { sha256Hex } from "./keys";
+import { looksLikeJwt, verifyOAuthToken } from "./oauth";
 import { transitionPlan } from "@/lib/plan-lifecycle";
 
 type DB = SupabaseClient<Database>;
@@ -421,7 +422,7 @@ const CORS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "POST, GET, OPTIONS",
   "Access-Control-Allow-Headers": "Content-Type, Authorization, Mcp-Protocol-Version, Mcp-Session-Id, Accept",
-  "Access-Control-Expose-Headers": "Mcp-Protocol-Version",
+  "Access-Control-Expose-Headers": "Mcp-Protocol-Version, WWW-Authenticate",
 };
 
 const json = (body: unknown, status = 200) => new Response(body === null ? null : JSON.stringify(body), { status, headers: { ...CORS, ...(body === null ? {} : { "Content-Type": "application/json" }) } });
@@ -430,23 +431,33 @@ const rpcError = (id: unknown, code: number, message: string) => ({ jsonrpc: "2.
 export function handleOptions() { return new Response(null, { status: 204, headers: CORS }); }
 export function handleGet() { return new Response("Method Not Allowed. Use POST (stateless Streamable HTTP).", { status: 405, headers: { ...CORS, Allow: "POST, OPTIONS" } }); }
 
-async function authenticate(request: Request): Promise<Ctx | null> {
+type Auth = { ctx: Ctx } | { error: "missing" | "invalid" | "not_invited" };
+
+// Accepts an OAuth access token (Google sign-in via Claude) or a personal MCP key.
+async function authenticate(request: Request): Promise<Auth> {
   const url = new URL(request.url);
   const bearer = request.headers.get("authorization")?.match(/^Bearer\s+(.+)$/i)?.[1];
   const key = (bearer ?? url.searchParams.get("key") ?? "").trim();
-  if (!key) return null;
+  if (!key) return { error: "missing" };
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const db = supabaseAdmin as DB;
-  const hash = await sha256Hex(key);
-  const { data: row } = await db.from("mcp_keys").select("user_id").eq("key_hash", hash).maybeSingle();
-  if (!row) return null;
-  const { data: u } = await db.auth.admin.getUserById(row.user_id);
+  let userId: string | null = null;
+  let viaKey = false;
+  if (looksLikeJwt(key)) {
+    userId = await verifyOAuthToken(key);
+  } else {
+    const { data: row } = await db.from("mcp_keys").select("user_id").eq("key_hash", await sha256Hex(key)).maybeSingle();
+    userId = row?.user_id ?? null;
+    viaKey = true;
+  }
+  if (!userId) return { error: "invalid" };
+  const { data: u } = await db.auth.admin.getUserById(userId);
   const email = u.user?.email?.toLowerCase();
-  if (!email) return null;
+  if (!email) return { error: "invalid" };
   const { data: inv } = await db.from("invites").select("id").eq("email", email).maybeSingle();
-  if (!inv) return null;
-  await db.from("mcp_keys").update({ last_used_at: new Date().toISOString() }).eq("user_id", row.user_id);
-  return { db, userId: row.user_id };
+  if (!inv) return { error: "not_invited" };
+  if (viaKey) await db.from("mcp_keys").update({ last_used_at: new Date().toISOString() }).eq("user_id", userId);
+  return { ctx: { db, userId } };
 }
 
 async function handleMessage(ctx: Ctx, msg: any): Promise<object | null> {
@@ -491,8 +502,17 @@ async function handleMessage(ctx: Ctx, msg: any): Promise<object | null> {
 export async function handlePost(request: Request) {
   let body: any;
   try { body = await request.json(); } catch { return json(rpcError(null, -32700, "Parse error"), 400); }
-  const ctx = await authenticate(request);
-  if (!ctx) return json(rpcError(Array.isArray(body) ? null : body?.id, -32001, "Unauthorized: missing, invalid or revoked MCP key (or user no longer invited). Regenerate it on the Setup page."), 401);
+  const auth = await authenticate(request);
+  const rid = Array.isArray(body) ? null : body?.id;
+  if ("error" in auth) {
+    if (auth.error === "not_invited") return json(rpcError(rid, -32003, "Forbidden: this Keemoon account is not invited. Ask the Keemoon owner for an invitation."), 403);
+    const origin = new URL(request.url).origin;
+    return new Response(JSON.stringify(rpcError(rid, -32001, "Unauthorized: sign in with Google to connect Keemoon, or use a valid personal connector URL from the Setup page.")), {
+      status: 401,
+      headers: { ...CORS, "Content-Type": "application/json", "WWW-Authenticate": `Bearer resource_metadata="${origin}/.well-known/oauth-protected-resource/api/mcp"` },
+    });
+  }
+  const ctx = auth.ctx;
   if (Array.isArray(body)) {
     const out = (await Promise.all(body.map((m) => handleMessage(ctx, m)))).filter(Boolean);
     return out.length ? json(out) : new Response(null, { status: 202, headers: CORS });
