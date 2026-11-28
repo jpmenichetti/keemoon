@@ -24,7 +24,7 @@ function ExplorePage() {
   const chip = (active: boolean, onClick: () => void, text: string) => <Button size="sm" variant={active ? "secondary" : "ghost"} aria-pressed={active} onClick={onClick}>{text}</Button>;
   return <div>
     <PageTitle title={t("Explore")}>{t("Shared plans from other learners.")}</PageTitle>
-    <p className="mb-5 rounded-2xl bg-accent p-4 text-sm leading-relaxed text-accent-foreground">{t("Like the plans you'd want to learn. Then, in Claude, say 'start a new learning month' and Claude will suggest topics from your liked plans — or ask directly: 'suggest something from my liked plans'. Claude adapts the plan to your language and preferences.")}</p>
+    <p className="mb-5 rounded-2xl bg-accent p-4 text-sm leading-relaxed text-accent-foreground">{t("Like the plans you'd want to learn. Then, in Claude or ChatGPT, say 'start a new learning month' and your assistant will suggest topics from your liked plans — or ask directly: 'suggest something from my liked plans'. It adapts the plan to your language and preferences.")}</p>
     <div className="mb-5 flex flex-wrap items-center gap-1">
       <div role="group" aria-label={t("Language")} className="flex gap-1">
         {chip(lang === "all", () => setLang("all"), t("All"))}

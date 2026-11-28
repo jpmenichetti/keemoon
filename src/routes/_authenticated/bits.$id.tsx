@@ -89,7 +89,7 @@ function BitPage() {
           <div className="prose-lesson"><ReactMarkdown remarkPlugins={[remarkGfm]}>{bit.content}</ReactMarkdown></div>
         ) : (
           <p className="rounded-2xl border border-dashed border-border p-5 text-center text-muted-foreground">
-            {t("The lesson will be written on the day, in Claude.")}
+            {t("Your assistant will write the lesson on the day.")}
           </p>
         )}
       </div>
@@ -121,7 +121,7 @@ function BitPage() {
               <li key={n.id} className="rounded-2xl bg-card p-4 shadow-soft">
                 <p className="text-xs font-semibold uppercase tracking-wider text-primary">{label(noteLabel[n.kind])}</p>
                 <p className="mt-1">{n.text}</p>
-                {n.claude_response && <p className="mt-3 border-l-2 border-accent pl-3 text-sm text-muted-foreground">Claude: {n.claude_response}</p>}
+                {n.claude_response && <p className="mt-3 border-l-2 border-accent pl-3 text-sm text-muted-foreground">{t("Assistant")}: {n.claude_response}</p>}
                 {n.covered_later_by && (
                   <Link to="/bits/$id" params={{ id: n.covered_later_by }} className="mt-2 inline-block text-xs text-primary underline underline-offset-4">{t("Covered in a later bit")}</Link>
                 )}

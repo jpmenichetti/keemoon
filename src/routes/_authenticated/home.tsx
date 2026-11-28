@@ -44,10 +44,10 @@ function HomePage() {
         <MessageCircle className="mx-auto size-8 text-primary" />
         <h1 className="mt-4 text-2xl font-semibold">{t("No active plan")}</h1>
         <p className="mt-2 text-muted-foreground">
-          {t("Open Claude and say")} <span className="font-medium text-foreground">{t("\"start a new learning month\"")}</span>.
+          {t("Open Claude or ChatGPT and say")} <span className="font-medium text-foreground">{t("\"start a new learning month\"")}</span>.
         </p>
         <Link to="/setup" className="mt-4 inline-block text-sm text-primary underline underline-offset-4">
-          {t("How to connect Claude")}
+          {t("How to connect Claude or ChatGPT")}
         </Link>
       </div>
       </div>
@@ -103,7 +103,7 @@ function HomePage() {
             {next.objective && <p className="mt-2 text-muted-foreground">{p.is_demo ? label(next.objective) : next.objective}</p>}
           </Link>
         ) : (
-          <p className="rounded-2xl bg-card p-5 text-muted-foreground shadow-soft">{t("All bits are done. Time for the final review in Claude.")}</p>
+          <p className="rounded-2xl bg-card p-5 text-muted-foreground shadow-soft">{t("All bits are done. Time for the final review in your chat.")}</p>
         )}
       </section>
 

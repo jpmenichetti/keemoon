@@ -68,7 +68,7 @@ function AppShell() {
           </nav>
           <div className="ml-auto flex shrink-0 items-center md:ml-2">
             <LanguageSwitcher />
-            <Link to="/setup" className="rounded-md p-2 text-muted-foreground hover:text-foreground" aria-label={t("Connect Claude")}>
+            <Link to="/setup" className="rounded-md p-2 text-muted-foreground hover:text-foreground" aria-label={t("Connect Claude or ChatGPT")}>
               <Plug className="size-4" />
             </Link>
             {gate.data?.isOwner && (

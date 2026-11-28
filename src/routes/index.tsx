@@ -14,7 +14,7 @@ export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
       { title: "Keemoon — one topic a month, a little every day" },
-      { name: "description", content: "Keemoon: one topic each moon, a little every day. Read the short daily bits Claude writes for your learning plan." },
+      { name: "description", content: "Keemoon: one topic each moon, a little every day. Read the short daily bits Claude or ChatGPT writes for your learning plan." },
       { property: "og:title", content: "Keemoon" },
       { property: "og:description", content: "One topic each moon, in small daily bits." },
       { property: "og:type", content: "website" },
@@ -52,9 +52,9 @@ function Index() {
   };
 
   const steps = [
-    ["Plan with Claude", "Tell Claude what you want to learn. Together you shape a 4-week plan, one topic per moon.", 0],
-    ["A bit every morning", "Monday to Friday, a short lesson arrives in Claude at the time you choose. Saturday brings a review.", 0.25],
-    ["Ask, practice, remember", "Ask questions in the same chat. Claude saves your notes, answers and progress here.", 0.5],
+    ["Plan with Claude or ChatGPT", "Tell your assistant what you want to learn. Together you shape a 4-week plan, one topic per moon.", 0],
+    ["A bit every morning", "Monday to Friday, a short lesson arrives in your chat at the time you choose. Saturday brings a review.", 0.25],
+    ["Ask, practice, remember", "Ask questions in the same chat. Your assistant saves your notes, answers and progress here.", 0.5],
     ["Watch your moon fill", "Follow your plan, lessons and sources in Keemoon as your moon grows from new to full.", 1],
   ] as const;
 
@@ -85,7 +85,7 @@ function Index() {
               </li>
             ))}
           </ol>
-          <p className="mt-6 text-xs leading-relaxed text-muted-foreground">{t("You'll need a Claude account. Once in, the Setup page connects Claude in a few minutes.")}</p>
+          <p className="mt-6 text-xs leading-relaxed text-muted-foreground">{t("You'll need a Claude or ChatGPT account. Once in, the Setup page connects it in a few minutes.")}</p>
         </section>
       </div>
     </main>

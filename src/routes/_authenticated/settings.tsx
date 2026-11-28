@@ -64,7 +64,7 @@ function SettingsPage() {
         <div className="space-y-1.5">
           <Label htmlFor="time">{t("Daily run time")}</Label>
           <Input id="time" type="time" value={time} onChange={(e) => setTime(e.target.value)} />
-          <p className="text-xs text-muted-foreground">{t("When Claude should prepare your daily bit.")}</p>
+          <p className="text-xs text-muted-foreground">{t("When your assistant should prepare your daily bit.")}</p>
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="months">{t("Default research window (months)")}</Label>
@@ -103,7 +103,7 @@ function Preferences() {
   return (
     <section className="mt-8 rounded-2xl bg-card p-5 shadow-soft">
       <h2 className="text-lg font-semibold">{t("My preferences")}</h2>
-      <p className="mt-1 text-sm text-muted-foreground">{t("You can also just tell Claude, e.g. 'from now on, make my bits shorter'.")}</p>
+      <p className="mt-1 text-sm text-muted-foreground">{t("You can also just tell your assistant, e.g. 'from now on, make my bits shorter'.")}</p>
       <ul className="mt-4 divide-y divide-border">
         {(q.data ?? []).map((p) => (
           <li key={p.id} className="flex items-center gap-2 py-2">

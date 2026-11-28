@@ -11,7 +11,7 @@ import { PageTitle } from "@/components/app/bits";
 import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/_authenticated/setup")({
-  head: () => ({ meta: [{ title: "Connect Claude · Keemoon" }, { name: "description", content: "How to connect Claude to Keemoon." }, { property: "og:title", content: "Connect Claude · Keemoon" }, { property: "og:description", content: "How to connect Claude to Keemoon." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
+  head: () => ({ meta: [{ title: "Connect Claude or ChatGPT · Keemoon" }, { name: "description", content: "How to connect Claude or ChatGPT to Keemoon." }, { property: "og:title", content: "Connect Claude or ChatGPT · Keemoon" }, { property: "og:description", content: "How to connect Claude or ChatGPT to Keemoon." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: SetupPage,
 });
 
@@ -65,7 +65,7 @@ function ConnectorAddress() {
   const url = origin ? `${origin}/api/mcp` : "";
   return (
     <div className="mt-2 space-y-2">
-      <p>{t("In Claude, open Settings \u2192 Connectors \u2192 Add custom connector, name it \"Keemoon\" and paste this address. Claude will ask you to sign in with Google and allow access.")}</p>
+      <p>{t("In Claude, open Settings \u2192 Connectors \u2192 Add custom connector. In ChatGPT, open Settings \u2192 Apps & Connectors \u2192 Advanced settings, turn on Developer mode, then select Create. Name it \"Keemoon\", paste this address and choose OAuth. You'll be asked to sign in with Google and allow access.")}</p>
       <div className="flex items-center gap-2 rounded-lg border border-border bg-background p-2 pl-3">
         <code className="flex-1 truncate text-sm text-foreground">{url}</code>
         <Button size="sm" variant="secondary" disabled={!url} onClick={() => { navigator.clipboard.writeText(url).then(() => toast.success(t("Copied"))).catch((e) => toast.error(errorMessage(e))); }}>
@@ -80,22 +80,22 @@ function SetupPage() {
   const { t, label, date, number, dayLabel, errorMessage } = useT();
   return (
     <div>
-      <PageTitle title={t("Connect Claude")}>{t("Claude plans your month and writes each lesson. Set it up once.")}</PageTitle>
+      <PageTitle title={t("Connect Claude or ChatGPT")}>{t("Claude or ChatGPT plans your month and writes each lesson. Set it up once.")}</PageTitle>
       <ol className="space-y-4">
-        <Step n={1} title={t("Add Keemoon in Claude")}>
+        <Step n={1} title={t("Add Keemoon in Claude or ChatGPT")}>
           <ConnectorAddress />
         </Step>
-        <Step n={2} title={t("In any Claude chat, say \"start a new learning month\"")}>
-          {t("Claude will ask your time zone and daily time, build your plan with you and create your daily scheduled task.")}
+        <Step n={2} title={t("In any Claude or ChatGPT chat, say \"start a new learning month\"")}>
+          {t("Your assistant will ask your time zone and daily time, build your plan with you and create your daily scheduled task.")}
         </Step>
-        <Step n={3} title={t("Optional: tell Claude your preferences")}>
+        <Step n={3} title={t("Optional: tell your assistant your preferences")}>
           {t("Say things like \"make my bits shorter\", or add them in Settings under My preferences.")}
         </Step>
       </ol>
       <details className="mt-6 rounded-2xl bg-card p-5 shadow-soft">
         <summary className="cursor-pointer font-semibold">{t("Advanced: personal connector URL")}</summary>
         <div className="mt-2 space-y-2 text-sm text-muted-foreground">
-          <p>{t("Use this only if signing in from Claude doesn't work for you.")} {t("In Claude, open Settings \u2192 Connectors \u2192 Add custom connector, give it a name like \"Keemoon\", and paste your URL.")}</p>
+          <p>{t("Use this only if signing in from your assistant doesn't work for you.")} {t("In Claude, open Settings \u2192 Connectors \u2192 Add custom connector. In ChatGPT, create a connector in Developer mode. Name it \"Keemoon\" and paste your URL.")}</p>
           <ConnectorUrl />
         </div>
       </details>

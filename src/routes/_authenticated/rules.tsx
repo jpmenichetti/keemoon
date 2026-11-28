@@ -11,7 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useGate } from "./route";
 
 export const Route = createFileRoute("/_authenticated/rules")({
-  head: () => ({ meta: [{ title: "Rules · Keemoon" }, { name: "description", content: "Edit the base rules Claude follows." }, { property: "og:title", content: "Rules · Keemoon" }, { property: "og:description", content: "Edit the base rules Claude follows." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
+  head: () => ({ meta: [{ title: "Rules · Keemoon" }, { name: "description", content: "Edit the base rules your AI assistant follows." }, { property: "og:title", content: "Rules · Keemoon" }, { property: "og:description", content: "Edit the base rules your AI assistant follows." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: RulesPage,
 });
 
@@ -25,7 +25,7 @@ function RulesPage() {
   const rules = [...(q.data ?? [])].sort((a, b) => ORDER.indexOf(a.key) - ORDER.indexOf(b.key));
   return (
     <div>
-      <PageTitle title={t("Rules")}>{t("The base instructions Claude follows for everyone. Markdown.")}</PageTitle>
+      <PageTitle title={t("Rules")}>{t("The base instructions the assistant follows for everyone, in Claude or ChatGPT. Markdown.")}</PageTitle>
       <div className="space-y-4">{rules.map((r) => <RuleCard key={r.key} rule={r} />)}</div>
     </div>
   );

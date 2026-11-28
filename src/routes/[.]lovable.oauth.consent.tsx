@@ -12,9 +12,9 @@ export const Route = createFileRoute("/.lovable/oauth/consent")({
   ssr: false,
   head: () => ({ meta: [
     { title: "Connect to Keemoon" },
-    { name: "description", content: "Allow an app such as Claude to use your Keemoon account." },
+    { name: "description", content: "Allow an app such as Claude or ChatGPT to use your Keemoon account." },
     { property: "og:title", content: "Connect to Keemoon" },
-    { property: "og:description", content: "Allow an app such as Claude to use your Keemoon account." },
+    { property: "og:description", content: "Allow an app such as Claude or ChatGPT to use your Keemoon account." },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary" },
     { name: "robots", content: "noindex" },
@@ -37,7 +37,7 @@ export const Route = createFileRoute("/.lovable/oauth/consent")({
   component: Consent,
   errorComponent: () => {
     const { t } = useT();
-    return <Shell><p role="alert" className="text-sm text-muted-foreground">{t("This connection request is missing or has expired. Start again from Claude.")}</p></Shell>;
+    return <Shell><p role="alert" className="text-sm text-muted-foreground">{t("This connection request is missing or has expired. Start again from Claude or ChatGPT.")}</p></Shell>;
   },
 });
 

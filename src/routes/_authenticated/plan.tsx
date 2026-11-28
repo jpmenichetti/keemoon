@@ -21,7 +21,7 @@ function PlanPage() {
   const { id } = Route.useSearch();
   const q = useQuery({ queryKey: ["plan", id ?? "active"], queryFn: () => fetchPlanFull(id) });
   if (q.isLoading) return <p className="text-muted-foreground">{t("Loading\u2026")}</p>;
-  if (!q.data) return <PageTitle title={t("No active plan")}>{t("Open Claude and say \"start a new learning month\".")}</PageTitle>;
+  if (!q.data) return <PageTitle title={t("No active plan")}>{t("Open Claude or ChatGPT and say \"start a new learning month\".")}</PageTitle>;
   const { plan, weeks, bits } = q.data;
 
   return (
