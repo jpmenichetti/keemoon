@@ -95,12 +95,13 @@ ChatGPT also supports the same remote endpoint through its Apps/Connectors inter
 
 This repository contains the source for the hosted Keemoon app and remote MCP server.
 
+- Plugin manifest: [`.claude-plugin/plugin.json`](.claude-plugin/plugin.json), with the remote MCP endpoint and directory metadata.
 - Documentation: this README.
 - Privacy policy URL: https://keemoon.toolkas.cl/privacy
-- Directory icon: [`public/favicon-512.png`](public/favicon-512.png), a 512×512 PNG.
+- Directory icon: [`public/favicon-512.png`](public/favicon-512.png), a 512×512 PNG referenced by the manifest.
 - License: [`LICENSE`](LICENSE), Apache 2.0.
 
-There is intentionally **no `plugin.json`**, local launcher, `npx` command, or `uvx` command. Those apply to plugin or local-server distribution, not this remote connector. No connector code is installed or executed on the user's machine, so Verified-organization review for local code and launcher version pinning do not apply.
+The plugin manifest connects directly to the hosted remote MCP server. It contains **no local launcher, `npx` command, or `uvx` command**, and no connector code is installed or executed on the user's machine. Verified-organization review for local code and launcher version pinning therefore do not apply.
 
 Before submitting, publish the current app revision and exercise every tool through MCP Inspector and as a custom connector in Claude. Repository checks are not a substitute for that end-to-end test.
 
