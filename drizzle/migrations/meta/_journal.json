@@ -78,6 +78,13 @@
       "when": 1795905581697,
       "tag": "0010_open_to_all_users",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1795907112289,
+      "tag": "0011_restrict_has_role_to_caller",
+      "breakpoints": true
     }
   ]
 }
