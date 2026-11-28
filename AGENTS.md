@@ -40,3 +40,4 @@ use the editor.
 - Share SVG branding and accessible moon progress in the app moon module; derive illumination from the tested moon-phase helper so Home and Plan use the same completion ratio.
 - Full moon cards are private browser-generated canvases with bundled fonts and one PNG shared by preview/download/share; persist only owner-scoped highlights, never the temporary display name or image.
 - Shared plans are anonymous snapshots: app users reach `shared_plans` only through security-definer RPCs (explore_plans, explore_plan, share_plan, my_shared_plans, unshare_plan, set_shared_plan_hidden) and MCP selects explicit columns, so owner_id/source_plan_id and any like/take counts never leave the database.
+- Account deletion runs in the `deleteAccount` server function: it verifies the caller, refuses the owner, then uses the admin client to delete every user-owned row child-to-parent before deleting the auth user; add any new user-owned table there.

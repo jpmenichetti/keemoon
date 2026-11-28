@@ -90,7 +90,7 @@ export const privacyContent: Record<"en" | "es", PrivacyContent> = {
         title: "Retention and your choices",
         paragraphs: [
           "We keep your account and learning data while your Keemoon account is active. You can edit or remove preferences and unshare shared plans using the app controls.",
-          "Disconnecting Claude or ChatGPT stops future connector access, but does not delete data already returned to that service or delete your Keemoon account. You can request account and data deletion through the privacy contact.",
+          "Disconnecting Claude or ChatGPT stops future connector access, but does not delete data already returned to that service or delete your Keemoon account. You can delete your account and all its data at any time from Settings, or ask us to do it through the privacy contact. Data already returned to Claude or ChatGPT stays in those services.",
           "Keemoon does not sell your personal information or use your private learning content for advertising.",
         ],
       },
@@ -173,7 +173,7 @@ export const privacyContent: Record<"en" | "es", PrivacyContent> = {
         title: "Conservación y tus opciones",
         paragraphs: [
           "Conservamos tu cuenta y tus datos de aprendizaje mientras tu cuenta de Keemoon esté activa. Puedes editar o eliminar preferencias y dejar de compartir planes mediante los controles de la aplicación.",
-          "Desconectar Claude o ChatGPT impide futuros accesos del conector, pero no elimina los datos que ya se enviaron a ese servicio ni borra tu cuenta de Keemoon. Puedes solicitar la eliminación de tu cuenta y de tus datos mediante el contacto de privacidad.",
+          "Desconectar Claude o ChatGPT impide futuros accesos del conector, pero no elimina los datos que ya se enviaron a ese servicio ni borra tu cuenta de Keemoon. Puedes eliminar tu cuenta y todos sus datos en cualquier momento desde Ajustes, o pedirnos que lo hagamos mediante el contacto de privacidad. Los datos que ya se enviaron a Claude o ChatGPT permanecen en esos servicios.",
           "Keemoon no vende tu información personal ni utiliza tu contenido privado de aprendizaje con fines publicitarios.",
         ],
       },

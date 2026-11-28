@@ -13,6 +13,11 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useGate } from "./route";
+import { useNavigate } from "@tanstack/react-router";
+import { supabase } from "@/integrations/supabase/client";
+import { deleteAccount } from "@/lib/account.functions";
+import { deleteConfirmWord, isDeleteConfirmed } from "@/lib/account";
+import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 
 export const Route = createFileRoute("/_authenticated/settings")({
   head: () => ({ meta: [{ title: "Settings · Keemoon" }, { name: "description", content: "Timezone, daily time and research window." }, { property: "og:title", content: "Settings · Keemoon" }, { property: "og:description", content: "Timezone, daily time and research window." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
@@ -86,7 +91,52 @@ function SettingsPage() {
           </div>
         </section>
       )}
+
+      <DeleteAccount />
     </div>
+  );
+}
+
+function DeleteAccount() {
+  const { t, language, errorMessage } = useT();
+  const qc = useQueryClient();
+  const navigate = useNavigate();
+  const remove = useServerFn(deleteAccount);
+  const [text, setText] = useState("");
+  const [busy, setBusy] = useState(false);
+  const run = async () => {
+    setBusy(true);
+    try {
+      await remove();
+      await qc.cancelQueries();
+      qc.clear();
+      await supabase.auth.signOut();
+      toast.success(t("Your account was deleted"));
+      navigate({ to: "/", replace: true });
+    } catch (e) { toast.error(errorMessage(e)); setBusy(false); }
+  };
+  return (
+    <section className="mt-8 rounded-2xl border border-destructive/40 p-5">
+      <h2 className="text-lg font-semibold text-destructive">{t("Delete account")}</h2>
+      <p className="mt-1 text-sm text-muted-foreground">{t("Permanently delete your account and all your data: plans, lessons, notes, preferences, likes and plans you shared in Explore. Claude or ChatGPT will lose access. This cannot be undone.")}</p>
+      <AlertDialog onOpenChange={(open) => { if (!open) setText(""); }}>
+        <AlertDialogTrigger asChild><Button variant="destructive" className="mt-4">{t("Delete account")}</Button></AlertDialogTrigger>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t("Delete your account?")}</AlertDialogTitle>
+            <AlertDialogDescription>{t("Permanently delete your account and all your data: plans, lessons, notes, preferences, likes and plans you shared in Explore. Claude or ChatGPT will lose access. This cannot be undone.")}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <div className="space-y-1.5">
+            <Label htmlFor="delete-confirm">{t("Type DELETE to confirm")}</Label>
+            <Input id="delete-confirm" value={text} onChange={(e) => setText(e.target.value)} placeholder={deleteConfirmWord(language)} autoComplete="off" />
+          </div>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={busy}>{t("Cancel")}</AlertDialogCancel>
+            <Button variant="destructive" disabled={busy || !isDeleteConfirmed(text, language)} onClick={run}>{t("Delete permanently")}</Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </section>
   );
 }
 
