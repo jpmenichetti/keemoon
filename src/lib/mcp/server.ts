@@ -431,7 +431,7 @@ const rpcError = (id: unknown, code: number, message: string) => ({ jsonrpc: "2.
 export function handleOptions() { return new Response(null, { status: 204, headers: CORS }); }
 export function handleGet() { return new Response("Method Not Allowed. Use POST (stateless Streamable HTTP).", { status: 405, headers: { ...CORS, Allow: "POST, OPTIONS" } }); }
 
-type Auth = { ctx: Ctx } | { error: "missing" | "invalid" | "not_invited" };
+type Auth = { ctx: Ctx } | { error: "missing" | "invalid" };
 
 // Accepts an OAuth access token (Google sign-in via Claude) or a personal MCP key.
 async function authenticate(request: Request): Promise<Auth> {
@@ -451,11 +451,6 @@ async function authenticate(request: Request): Promise<Auth> {
     viaKey = true;
   }
   if (!userId) return { error: "invalid" };
-  const { data: u } = await db.auth.admin.getUserById(userId);
-  const email = u.user?.email?.toLowerCase();
-  if (!email) return { error: "invalid" };
-  const { data: inv } = await db.from("invites").select("id").eq("email", email).maybeSingle();
-  if (!inv) return { error: "not_invited" };
   if (viaKey) await db.from("mcp_keys").update({ last_used_at: new Date().toISOString() }).eq("user_id", userId);
   return { ctx: { db, userId } };
 }
@@ -505,7 +500,6 @@ export async function handlePost(request: Request) {
   const auth = await authenticate(request);
   const rid = Array.isArray(body) ? null : body?.id;
   if ("error" in auth) {
-    if (auth.error === "not_invited") return json(rpcError(rid, -32003, "Forbidden: this Keemoon account is not invited. Ask the Keemoon owner for an invitation."), 403);
     const origin = new URL(request.url).origin;
     return new Response(JSON.stringify(rpcError(rid, -32001, "Unauthorized: sign in with Google to connect Keemoon, or use a valid personal connector URL from the Setup page.")), {
       status: 401,

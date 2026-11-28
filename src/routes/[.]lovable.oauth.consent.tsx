@@ -77,7 +77,7 @@ function Consent() {
     <Shell>
       <h1 className="text-2xl font-semibold">{t("Connect an app to Keemoon")}</h1>
       <p className="mt-3 font-serif leading-relaxed"><strong>{client}</strong> {t("wants to use Keemoon as you.")}</p>
-      <p className="mt-3 text-sm text-muted-foreground">{t("It will be able to read your plans and lessons and save your notes and progress. Your invitation and privacy rules still apply.")}</p>
+      <p className="mt-3 text-sm text-muted-foreground">{t("It will be able to read your plans and lessons and save your notes and progress. Your privacy rules still apply.")}</p>
       <dl className="mt-4 space-y-1 text-left text-xs text-muted-foreground">
         <div><dt className="inline">{t("Signed in as")}: </dt><dd className="inline font-medium text-foreground">{details.user.email}</dd></div>
         <div><dt className="inline">{t("Returns to")}: </dt><dd className="inline break-all">{host}</dd></div>

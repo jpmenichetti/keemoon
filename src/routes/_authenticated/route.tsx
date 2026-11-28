@@ -2,7 +2,7 @@ import { MoonMark } from "@/components/app/moon";
 import { useT, LanguageSwitcher } from "@/lib/i18n";
 import { createFileRoute, redirect, Outlet, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Home, CalendarDays, Library, Settings, Plug, Users, Compass, LogOut, ScrollText } from "lucide-react";
+import { Home, CalendarDays, Library, Settings, Plug, Compass, LogOut, ScrollText } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { fetchGate } from "@/lib/api";
 import { Button } from "@/components/ui/button";
@@ -47,25 +47,6 @@ function AppShell() {
   if (gate.isLoading) {
     return <div className="flex min-h-screen items-center justify-center text-muted-foreground">{t("Loading\u2026")}</div>;
   }
-  if (!gate.data?.invited) {
-    return (
-      <div className="flex min-h-screen items-center justify-center px-6">
-        <div className="absolute right-4 top-4"><LanguageSwitcher /></div>
-        <div className="max-w-sm text-center">
-          <MoonMark className="mx-auto size-10 text-primary" />
-          <h1 className="mt-4 text-3xl font-semibold">{t("You're not invited yet")}</h1>
-          <p className="mt-3 text-muted-foreground">
-            {t("Keemoon is invite-only. Ask the owner to add")}{" "}
-            <span className="font-medium text-foreground">{gate.data?.email}</span> {t("to the invite list, then sign in again.")}
-          </p>
-          <Button variant="outline" className="mt-6" onClick={signOut}>
-            <LogOut /> {t("Sign out")}
-          </Button>
-        </div>
-      </div>
-    );
-  }
-
   return (
     <div className="min-h-screen pb-24 md:pb-10">
       <header className="sticky top-0 z-10 border-b border-border bg-background/90 backdrop-blur">
@@ -90,12 +71,7 @@ function AppShell() {
             <Link to="/setup" className="rounded-md p-2 text-muted-foreground hover:text-foreground" aria-label={t("Connect Claude")}>
               <Plug className="size-4" />
             </Link>
-            {gate.data.isOwner && (
-              <Link to="/invites" className="rounded-md p-2 text-muted-foreground hover:text-foreground" aria-label={t("Invites")}>
-                <Users className="size-4" />
-              </Link>
-            )}
-            {gate.data.isOwner && (
+            {gate.data?.isOwner && (
               <Link to="/rules" className="rounded-md p-2 text-muted-foreground hover:text-foreground" aria-label={t("Rules")}>
                 <ScrollText className="size-4" />
               </Link>

@@ -30,7 +30,7 @@ use the editor.
 <!-- LOVABLE:END -->
 
 ## Project rules
-- Data access goes through `src/lib/api.ts` from the browser client; RLS (own rows + `is_invited()`) is the security boundary, so every new table needs owner-scoped policies.
+- Data access goes through `src/lib/api.ts` from the browser client; RLS (own rows; `is_invited()` now just means signed in, the app is open to all) is the security boundary, so every new table needs owner-scoped policies.
 - Child tables (weeks, bits, sources, notes) are authorized through `owns_plan`/`owns_bit` security-definer helpers rather than their own user_id column.
 - Roles live only in `user_roles`; the first auth user becomes owner via the `handle_new_user` trigger.
 - The MCP endpoint (`/api/mcp`, logic in `src/lib/mcp/server.ts`) is hand-rolled stateless JSON-RPC authenticated by either a managed-OAuth access token (verified with jose against the direct issuer JWKS, `client_id` claim required) or a hashed per-user key (`mcp_keys`); it uses the service-role client, so every query must filter by the caller's user_id or go through `ownedPlan`/`ownedBit`.

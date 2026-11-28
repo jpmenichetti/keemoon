@@ -13,7 +13,6 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as DotwellKnownOauthProtectedResourceRouteImport } from './routes/[.]well-known/oauth-protected-resource'
 import { Route as AuthenticatedHomeRouteImport } from './routes/_authenticated/home'
-import { Route as AuthenticatedInvitesRouteImport } from './routes/_authenticated/invites'
 import { Route as AuthenticatedLibraryRouteImport } from './routes/_authenticated/library'
 import { Route as AuthenticatedPlanRouteImport } from './routes/_authenticated/plan'
 import { Route as AuthenticatedRulesRouteImport } from './routes/_authenticated/rules'
@@ -44,11 +43,6 @@ const DotwellKnownOauthProtectedResourceRoute =
 const AuthenticatedHomeRoute = AuthenticatedHomeRouteImport.update({
   id: '/home',
   path: '/home',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
-const AuthenticatedInvitesRoute = AuthenticatedInvitesRouteImport.update({
-  id: '/invites',
-  path: '/invites',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedLibraryRoute = AuthenticatedLibraryRouteImport.update({
@@ -113,7 +107,6 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/.well-known/oauth-protected-resource': typeof DotwellKnownOauthProtectedResourceRouteWithChildren
   '/home': typeof AuthenticatedHomeRoute
-  '/invites': typeof AuthenticatedInvitesRoute
   '/library': typeof AuthenticatedLibraryRoute
   '/plan': typeof AuthenticatedPlanRoute
   '/rules': typeof AuthenticatedRulesRoute
@@ -130,7 +123,6 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/.well-known/oauth-protected-resource': typeof DotwellKnownOauthProtectedResourceRouteWithChildren
   '/home': typeof AuthenticatedHomeRoute
-  '/invites': typeof AuthenticatedInvitesRoute
   '/library': typeof AuthenticatedLibraryRoute
   '/plan': typeof AuthenticatedPlanRoute
   '/rules': typeof AuthenticatedRulesRoute
@@ -149,7 +141,6 @@ export interface FileRoutesById {
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/.well-known/oauth-protected-resource': typeof DotwellKnownOauthProtectedResourceRouteWithChildren
   '/_authenticated/home': typeof AuthenticatedHomeRoute
-  '/_authenticated/invites': typeof AuthenticatedInvitesRoute
   '/_authenticated/library': typeof AuthenticatedLibraryRoute
   '/_authenticated/plan': typeof AuthenticatedPlanRoute
   '/_authenticated/rules': typeof AuthenticatedRulesRoute
@@ -168,7 +159,6 @@ export interface FileRouteTypes {
     | '/'
     | '/.well-known/oauth-protected-resource'
     | '/home'
-    | '/invites'
     | '/library'
     | '/plan'
     | '/rules'
@@ -185,7 +175,6 @@ export interface FileRouteTypes {
     | '/'
     | '/.well-known/oauth-protected-resource'
     | '/home'
-    | '/invites'
     | '/library'
     | '/plan'
     | '/rules'
@@ -203,7 +192,6 @@ export interface FileRouteTypes {
     | '/_authenticated'
     | '/.well-known/oauth-protected-resource'
     | '/_authenticated/home'
-    | '/_authenticated/invites'
     | '/_authenticated/library'
     | '/_authenticated/plan'
     | '/_authenticated/rules'
@@ -253,13 +241,6 @@ declare module '@tanstack/react-router' {
       path: '/home'
       fullPath: '/home'
       preLoaderRoute: typeof AuthenticatedHomeRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/invites': {
-      id: '/_authenticated/invites'
-      path: '/invites'
-      fullPath: '/invites'
-      preLoaderRoute: typeof AuthenticatedInvitesRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/library': {
@@ -344,7 +325,6 @@ declare module '@tanstack/react-router' {
 
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedHomeRoute: typeof AuthenticatedHomeRoute
-  AuthenticatedInvitesRoute: typeof AuthenticatedInvitesRoute
   AuthenticatedLibraryRoute: typeof AuthenticatedLibraryRoute
   AuthenticatedPlanRoute: typeof AuthenticatedPlanRoute
   AuthenticatedRulesRoute: typeof AuthenticatedRulesRoute
@@ -357,7 +337,6 @@ interface AuthenticatedRouteRouteChildren {
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedHomeRoute: AuthenticatedHomeRoute,
-  AuthenticatedInvitesRoute: AuthenticatedInvitesRoute,
   AuthenticatedLibraryRoute: AuthenticatedLibraryRoute,
   AuthenticatedPlanRoute: AuthenticatedPlanRoute,
   AuthenticatedRulesRoute: AuthenticatedRulesRoute,

@@ -26,13 +26,11 @@ export async function getUserId() {
 
 export async function fetchGate() {
   const { data: u } = await supabase.auth.getUser();
-  const invited = check(await supabase.rpc("is_invited"));
   const roles = u.user
     ? list(await supabase.from("user_roles").select("role").eq("user_id", u.user.id))
     : [];
   return {
     email: u.user?.email ?? "",
-    invited: !!invited,
     isOwner: roles.some((r) => r.role === "owner"),
   };
 }
@@ -117,16 +115,6 @@ export async function saveSettings(patch: Partial<Settings>) {
   );
 }
 
-export async function fetchInvites() {
-  return check(await supabase.from("invites").select("*").order("created_at"));
-}
-export async function addInvite(email: string) {
-  const uid = await getUserId();
-  check(await supabase.from("invites").insert({ email: email.trim().toLowerCase(), invited_by: uid }));
-}
-export async function removeInvite(id: string) {
-  check(await supabase.from("invites").delete().eq("id", id));
-}
 
 export async function fetchRules() {
   return check(await supabase.from("rules").select("*").order("key"));
