@@ -65,7 +65,7 @@ function ConnectorAddress() {
   const url = origin ? `${origin}/api/mcp` : "";
   return (
     <div className="mt-2 space-y-2">
-      <p>{t("In Claude, open Settings \u2192 Connectors \u2192 Add custom connector. In ChatGPT, open Settings \u2192 Apps & Connectors \u2192 Advanced settings, turn on Developer mode, then select Create. Name it \"Keemoon\", paste this address and choose OAuth. You'll be asked to sign in with Google and allow access.")}</p>
+      <p>{t("In Claude, open Settings \u2192 Connectors \u2192 Add custom connector. In ChatGPT, open Apps in the sidebar and create a new one. Name it \"Keemoon\", paste this address and choose OAuth. You'll be asked to sign in with Google and allow access.")}</p>
       <div className="flex items-center gap-2 rounded-lg border border-border bg-background p-2 pl-3">
         <code className="flex-1 truncate text-sm text-foreground">{url}</code>
         <Button size="sm" variant="secondary" disabled={!url} onClick={() => { navigator.clipboard.writeText(url).then(() => toast.success(t("Copied"))).catch((e) => toast.error(errorMessage(e))); }}>
@@ -95,7 +95,7 @@ function SetupPage() {
       <details className="mt-6 rounded-2xl bg-card p-5 shadow-soft">
         <summary className="cursor-pointer font-semibold">{t("Advanced: personal connector URL")}</summary>
         <div className="mt-2 space-y-2 text-sm text-muted-foreground">
-          <p>{t("Use this only if signing in from your assistant doesn't work for you.")} {t("In Claude, open Settings \u2192 Connectors \u2192 Add custom connector. In ChatGPT, create a connector in Developer mode. Name it \"Keemoon\" and paste your URL.")}</p>
+          <p>{t("Use this only if signing in from your assistant doesn't work for you.")} {t("In Claude, open Settings \u2192 Connectors \u2192 Add custom connector. In ChatGPT, open Apps in the sidebar and create a new one. Name it \"Keemoon\" and paste your URL.")}</p>
           <ConnectorUrl />
         </div>
       </details>
