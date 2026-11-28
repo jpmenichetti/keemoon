@@ -283,6 +283,7 @@ export const spanish = {
   "Advanced: personal connector URL": "Avanzado: URL personal del conector",
   "Use this only if signing in from your assistant doesn't work for you.": "Úsala solo si iniciar sesión desde tu asistente no te funciona.",
   "Assistant": "Asistente",
+  "Privacy policy": "Política de privacidad",
 } as const;
 export type TranslationKey = keyof typeof spanish;
 export type Language = "en" | "es";

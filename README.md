@@ -1,54 +1,127 @@
 # Keemoon
 
-Build "Learning Agent": a personal web app for learning one topic per month in small daily bits. Claude (the AI assistant) creates the plans and writes the content through an MCP server that we will add in a later step. This first step is: database, Google sign-in with an invite list, and a simple, mobile-friendly, mostly read-only dashboard. UI in English. Clean, calm, readable design (it's for reading short lessons on a phone).
+Keemoon is a personal learning app for studying one topic per month in small daily bits. Claude or ChatGPT helps shape a four-week plan, writes each lesson, and saves the learner's notes and progress through Keemoon's remote MCP connector.
 
-## Auth
-- Sign in with Google only (Lovable Cloud / Supabase Auth).
-- Invite-only: a user can use the app only if their email is in the `invites` table. Anyone else signs in and sees a friendly "You're not invited yet" page with a sign-out button.
-- Bootstrap: the very first user who ever signs in becomes the owner (role owner in a `user_roles` table, never stored on profiles) and is automatically added to invites. After that, only the owner can manage invites.
+- **App:** https://keemoon.toolkas.cl
+- **MCP endpoint:** `https://keemoon.toolkas.cl/api/mcp`
+- **Privacy policy:** https://keemoon.toolkas.cl/privacy
+- **Support and privacy contact:** info.toolkas@gmail.com
+- **License:** [Apache 2.0](LICENSE)
 
-## Database (all user data protected by RLS: each user sees only their own rows)
-- plans: id, user_id, topic, goal, language (text, e.g. "es" or "en" — all content of the plan is in this language), status (draft | active | completed | abandoned; only one active plan per user), research_window_months (int, nullable), start_date, end_date, final_review (text, nullable markdown), created_at.
-- weeks: id, plan_id, number (1-4), title, goal.
-- bits: id, week_id, plan_id, position (int, global order 1-24, serving order), day_label (e.g. "Week 1 · Day 3"), type (concept | research | practice | review), practice_format (question | reflection | challenge, nullable), title, objective, research_window_months (int, nullable), content (markdown, nullable — written on the day), reference_answer (text, nullable — hidden answer or guiding points for practice bits), status (pending | presented | done | skipped), presented_at, completed_at.
-- sources: id, bit_id, title, url, publisher, published_date, why_it_matters.
-- notes: id, bit_id, kind (question | answer | practice_attempt | quick_check_answer | takeaway), text, claude_response (nullable), covered_later_by (bit id, nullable), created_at.
-- settings: one row per user: timezone (nullable), daily_run_time (time, nullable), default_research_window_months (int, default 3).
-- invites: email (unique), invited_by, created_at. Readable/writable only by the owner (use a security-definer has_role function).
-- user_roles: user_id, role (owner | member).
+## What it does
 
-Learning rhythm (for display): 4 weeks × 6 sessions: Mon-Fri daily bits, Saturday review, Sunday off.
+- Creates one active four-week learning plan, with an optional queued next plan.
+- Serves short lessons in order: Monday–Friday bits and a Saturday review.
+- Saves assistant-written lessons, sources, practice answers, notes, preferences, progress, and final reviews.
+- Supports pausing, resuming, abandoning, and completing plans.
+- Shows progress as a moon filling from new to full.
+- Creates private, browser-rendered full-moon PNG cards for completed plans.
+- Offers anonymous shared-plan snapshots in Explore, with private likes and no public counters.
+- Provides an English and Latin American Spanish interface; authored lesson content stays in its original language.
 
-## Pages
-1. Home: active plan topic and goal, progress bar (done / total bits), current streak, the next bit (first by position with status pending, presented or skipped) as a card, and a list of skipped bits. Empty state when there is no active plan: "Open Claude and say 'start a new learning month'".
-2. Plan view: the 4 weeks as sections; each bit as a row with a type icon, day label, title and status badge. Tap opens the bit.
-3. Bit view: content rendered as markdown, sources (title linked, publisher, date, why it matters), the user's notes, and the reference answer only when the bit is done. Small edits allowed: mark done, mark skipped, edit title or type, reorder pending bits within the plan.
-4. Library: past plans (completed/abandoned) with their final review, searchable by topic.
-5. Settings: timezone, daily run time, default research window (months).
-6. Setup: a page explaining how to connect Claude: a placeholder for the MCP connector URL with a copy button (we'll fill it in the next step), and steps: add it as a custom connector in Claude and sign in, save the two Claude skills (placeholder download links), then say "start a new learning month" in Claude.
-7. Invites (owner only): add and remove allowed emails.
+## Remote MCP connector
 
-Please also add a small seed/demo option for the owner (a button in Settings, "Load demo plan") that creates a sample active plan "Surgical robotics fundamentals" with 4 weeks and 24 bits (titles and objectives only, a couple of bits with sample content), so I can see the dashboard working. Make it deletable.
+Keemoon is a **hosted remote MCP server**, not a local server or a Claude plugin bundle. It uses stateless Streamable HTTP with JSON-RPC 2.0 at `/api/mcp`.
 
-This project was built with [Lovable](https://lovable.dev).
+Users connect with OAuth and Google sign-in. Claude discovers the authorization server through:
 
-**Live app**: https://keemoon.lovable.app
+```text
+https://keemoon.toolkas.cl/.well-known/oauth-protected-resource/api/mcp
+```
 
-## Build with Lovable
+Existing personal connector keys remain supported for compatibility. A personal key is a bearer secret; Keemoon stores only its SHA-256 hash. OAuth is the recommended connection method.
 
-Continue developing this project in the [Lovable editor](https://lovable.dev/projects/de0e08c5-c8fc-4886-a2b5-f3f9cf573ee7).
+### Data sent to and from the connector
 
-- **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: every change made in Lovable is committed straight to this repository.
-- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
+Keemoon exchanges only the arguments and results needed by the tool the user asks their assistant to use.
+
+| Data | Direction and purpose |
+| --- | --- |
+| Settings | The assistant reads or updates time zone, preferred daily time, research window, and interface language as supported by each tool. |
+| Plans and progress | Topics, goals, status, dates, completion, streaks, week outlines, and final reviews are read or saved. |
+| Lessons and sources | Titles, objectives, Markdown lesson content, hidden reference answers, and source metadata are read or saved. |
+| Notes and practice | Questions, answers, practice attempts, quick-check answers, takeaways, and saved assistant responses are read or recorded. |
+| Preferences and writing rules | Lasting user preferences and Keemoon's writing rules are returned so the assistant can write the requested lessons. Preferences can be added or removed. |
+| Explore plans | Anonymous shared-plan summaries and outlines, the user's liked plans, and optional highlights are returned. Owner identifiers, source-plan identifiers, and like/take counts are not exposed. |
+| Authentication | OAuth access tokens are verified by Keemoon. Personal keys are matched by hash. Google passwords and assistant credentials are never sent to Keemoon. |
+
+The connector does **not** read Claude or ChatGPT memory, chat history, conversation summaries, or user files. It does not receive an entire conversation. The chosen assistant provider receives the data returned by tool calls in that conversation, under that provider's own privacy terms.
+
+Private learning data is owner-scoped. Shared plans become visible to other Keemoon users only when the owner explicitly shares an anonymous snapshot. Full-moon card images and the temporary display name are generated in the browser and are not uploaded by Keemoon; an image leaves the device only if the user downloads or shares it.
+
+## Tools
+
+Read-only tools:
+
+- `get_settings`
+- `list_plans`
+- `get_next_bit`
+- `get_progress`
+- `get_history`
+- `list_liked_plans`
+- `list_shared_plans`
+- `get_shared_plan`
+- `get_guide`
+- `list_preferences`
+
+Write tools:
+
+- `update_settings`
+- `create_plan`
+- `save_bit_content`
+- `log_note`
+- `complete_bit`
+- `skip_bit`
+- `save_final_review`
+- `cancel_queued_plan`
+- `pause_plan`
+- `resume_plan`
+- `add_preference`
+- `remove_preference`
+
+Every tool has a title and an explicit `readOnlyHint` or `destructiveHint`. Inputs are validated, and plan and bit access is restricted to the authenticated owner.
+
+## Connect as a user
+
+1. Open https://keemoon.toolkas.cl and continue with Google.
+2. In Claude, open **Settings → Connectors → Add custom connector**.
+3. Name it **Keemoon**, paste `https://keemoon.toolkas.cl/api/mcp`, and choose OAuth.
+4. Sign in with Google and allow the connection.
+5. Tell Claude: **“start a new learning month.”**
+
+ChatGPT also supports the same remote endpoint through its Apps/Connectors interface.
+
+## Repository and submission materials
+
+This repository contains the source for the hosted Keemoon app and remote MCP server.
+
+- Documentation: this README.
+- Privacy policy URL: https://keemoon.toolkas.cl/privacy
+- Directory icon: [`public/favicon-512.png`](public/favicon-512.png), a 512×512 PNG.
+- License: [`LICENSE`](LICENSE), Apache 2.0.
+
+There is intentionally **no `plugin.json`**, local launcher, `npx` command, or `uvx` command. Those apply to plugin or local-server distribution, not this remote connector. No connector code is installed or executed on the user's machine, so Verified-organization review for local code and launcher version pinning do not apply.
+
+Before submitting, publish the current app revision and exercise every tool through MCP Inspector and as a custom connector in Claude. Repository checks are not a substitute for that end-to-end test.
 
 ## Development
 
-Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
+Keemoon uses TanStack Start, React, Tailwind CSS, and Lovable Cloud for authentication, hosting, and the database.
 
 ```sh
-git clone <this-repository-url>
-cd <repository-name>
-npm i
-npm run dev
+bun install
+bun run dev
+bun run test
 ```
+
+Copy `.env.example` to `.env` and fill in the public configuration for your own connected backend. Never add private server keys to source control. Keemoon's tracked `.env` contains only public configuration required by Lovable's published builds. The deployed MCP server also needs its managed server-only backend credentials; public browser configuration alone cannot run privileged MCP operations.
+
+Application data access is protected by row-level security. The MCP server uses a privileged server client, so every query must explicitly filter by the authenticated user's ID or use the existing ownership helpers.
+
+## Privacy Policy
+
+The current bilingual policy is available at **https://keemoon.toolkas.cl/privacy**. It covers account and learning data, connector data flow, anonymous sharing, third-party services, analytics, cookies, retention, and privacy requests.
+
+## License
+
+Copyright 2026 Juan Pablo Menichetti. Licensed under the [Apache License, Version 2.0](LICENSE).

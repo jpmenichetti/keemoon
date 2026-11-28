@@ -10,3 +10,7 @@
 - [x] Add private full moon card preview, editable name/highlights, PNG download and supported file sharing.
 - [x] Extend final review highlights and test validation, card layout, mobile/desktop exports; clean fixtures; do not publish.
 - [x] Update exported cards to the custom domain and four lunar phases; verify both languages without publishing.
+- [x] Prepare Apache-2.0 public-source documentation and remove tracked internal project notes; retain required public backend configuration.
+- [x] Add a public bilingual privacy policy covering connector data, third parties, analytics, retention and contact.
+- [x] Add directory-ready MCP tool titles and annotations; narrow tool descriptions without changing behavior.
+- [x] Verify metadata, policy routes, repository contents and tests; report any submission-only steps.

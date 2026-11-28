@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-// Public MCP endpoint; authentication is the personal key, checked in handlePost.
+// Public remote MCP endpoint; handlePost authenticates OAuth tokens or personal keys.
 export const Route = createFileRoute("/api/mcp")({
   server: {
     handlers: {

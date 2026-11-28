@@ -87,6 +87,7 @@ function Consent() {
         <Button disabled={busy} onClick={() => decide(true)}>{t("Allow")}</Button>
         <Button variant="outline" disabled={busy} onClick={() => decide(false)}>{t("Cancel connection")}</Button>
       </div>
+      <a href="/privacy" target="_blank" rel="noreferrer" className="mt-4 inline-block text-xs text-muted-foreground underline underline-offset-4">{t("Privacy policy")}</a>
     </Shell>
   );
 }

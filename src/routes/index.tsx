@@ -1,5 +1,5 @@
 import { useT, LanguageSwitcher } from "@/lib/i18n";
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { MoonMark, MoonPhase } from "@/components/app/moon";
 import { toast } from "sonner";
@@ -71,6 +71,7 @@ function Index() {
             {t("Continue with Google")}
           </Button>
           <p className="mt-3 text-xs text-muted-foreground">{t("Your lessons are private to you.")}</p>
+          <Link to="/privacy" className="mt-3 inline-block text-xs text-muted-foreground underline underline-offset-4">{t("Privacy policy")}</Link>
         </div>
         <section aria-labelledby="how-it-works" className="min-w-0 border-t border-border pt-6 lg:border-l lg:border-t-0 lg:pl-12 lg:pt-0">
           <h2 id="how-it-works" className="text-xl font-semibold">{t("How it works")}</h2>

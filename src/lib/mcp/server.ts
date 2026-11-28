@@ -178,7 +178,7 @@ const tools: Tool[] = [
   },
   {
     name: "get_next_bit",
-    description: "Get today's bit to teach: the first bit of the active plan (by position) that is pending, presented or skipped, with its week, plan, effective research window, today's date in the user's timezone and recent notes. Call at the start of every daily session. Follow the returned writing_rules and user_preferences (preferences override everything except the core rules). If content is null, research/write it and call save_bit_content.",
+    description: "Get the next bit to teach: the first bit of the active plan (by position) that is pending, presented or skipped, with its week, plan, effective research window, today's date in the user's timezone, recent notes, writing rules, and user preferences. Use at the start of a daily learning session.",
     schema: z.object({}),
     readOnly: true,
     run: async (ctx) => {
@@ -248,7 +248,7 @@ const tools: Tool[] = [
   },
   {
     name: "complete_bit",
-    description: "Mark a bit done when the user has finished it. Practice bits require a practice_attempt note first (log it with log_note).",
+    description: "Mark a bit done when the user has finished it. A practice bit must already have a practice_attempt note.",
     schema: z.object({ bit_id: uuid }),
     run: async (ctx, a) => {
       const bit = await ownedBit(ctx, a.bit_id);
@@ -360,7 +360,7 @@ const tools: Tool[] = [
   },
   {
     name: "list_shared_plans",
-    description: "Browse anonymous plans other Keemoon users shared (newest first), optionally by language code. Returns id, topic, goal, language, weeks, bits, highlights. Use for inspiration; prefer list_liked_plans for suggestions.",
+    description: "Browse anonymous plans other Keemoon users shared, newest first and optionally filtered by language code. Returns id, topic, goal, language, week and bit counts, and highlights.",
     schema: z.object({ language: z.string().min(2).max(10).optional(), limit: z.number().int().min(1).max(50).optional() }),
     readOnly: true,
     run: async (ctx, a) => {
@@ -371,7 +371,7 @@ const tools: Tool[] = [
   },
   {
     name: "get_shared_plan",
-    description: "Get the full outline of a shared plan (weeks with title/goal, bits with type, practice_format, title, objective). Use it as a starting point: translate to the user's language and adapt to their goal and preferences, then pass source_shared_plan_id to create_plan.",
+    description: "Get the full outline of an anonymous shared plan: weeks with title and goal, and bits with type, practice format, title, and objective. Use when adapting a shared plan into a new learning month.",
     schema: z.object({ id: uuid }),
     readOnly: true,
     run: async (ctx, a) => {
@@ -392,7 +392,7 @@ const tools: Tool[] = [
   },
   {
     name: "list_preferences",
-    description: "List the user's saved lasting preferences about how their bits should be, with ids (needed for remove_preference).",
+    description: "List the user's saved lasting preferences about how their bits should be, including the preference ids and creation times.",
     schema: z.object({}),
     readOnly: true,
     run: async (ctx) => ({ preferences: await prefsOf(ctx) }),
@@ -430,6 +430,25 @@ const rpcError = (id: unknown, code: number, message: string) => ({ jsonrpc: "2.
 
 export function handleOptions() { return new Response(null, { status: 204, headers: CORS }); }
 export function handleGet() { return new Response("Method Not Allowed. Use POST (stateless Streamable HTTP).", { status: 405, headers: { ...CORS, Allow: "POST, OPTIONS" } }); }
+
+function toolTitle(name: string) {
+  const words = name.split("_");
+  return words.map((word, index) => index === 0 ? word.charAt(0).toUpperCase() + word.slice(1) : word).join(" ");
+}
+
+// Directory clients require a display title and an explicit read/write safety hint.
+export function toolMetadata() {
+  return tools.map((tool) => {
+    const { $schema: _schema, ...inputSchema } = z.toJSONSchema(tool.schema) as Record<string, unknown>;
+    return {
+      name: tool.name,
+      title: toolTitle(tool.name),
+      description: tool.description,
+      inputSchema,
+      annotations: { readOnlyHint: !!tool.readOnly, destructiveHint: !tool.readOnly },
+    };
+  });
+}
 
 type Auth = { ctx: Ctx } | { error: "missing" | "invalid" };
 
@@ -471,10 +490,7 @@ async function handleMessage(ctx: Ctx, msg: any): Promise<object | null> {
     }
     case "ping": return isNotification ? null : { jsonrpc: "2.0", id, result: {} };
     case "tools/list":
-      return { jsonrpc: "2.0", id, result: { tools: tools.map((t) => {
-        const { $schema: _s, ...inputSchema } = z.toJSONSchema(t.schema) as Record<string, unknown>;
-        return { name: t.name, description: t.description, inputSchema, annotations: { readOnlyHint: !!t.readOnly } };
-      }) } };
+      return { jsonrpc: "2.0", id, result: { tools: toolMetadata() } };
     case "tools/call": {
       const tool = tools.find((t) => t.name === msg.params?.name);
       if (!tool) return rpcError(id, -32602, `Unknown tool: ${msg.params?.name}`);
