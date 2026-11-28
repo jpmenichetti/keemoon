@@ -15,3 +15,4 @@
 - [x] Add directory-ready MCP tool titles and annotations; narrow tool descriptions without changing behavior.
 - [x] Verify metadata, policy routes, repository contents and tests; report any submission-only steps.
 - [x] Add and strictly validate Anthropic's plugin manifest with remote MCP, icon, license and privacy metadata.
+- [x] Isolate the plugin in `plugins/keemoon` without package or lock files, then strictly validate that submission path.

@@ -17,7 +17,7 @@
     "claude",
     "chatgpt"
   ],
-  "icon": "./public/favicon-512.png",
+  "icon": "./icon.png",
   "documentationUrl": "https://keemoon.toolkas.cl",
   "privacyPolicyUrl": "https://keemoon.toolkas.cl/privacy",
   "mcpServers": {
