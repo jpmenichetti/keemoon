@@ -464,6 +464,11 @@ async function authenticate(request: Request): Promise<Auth> {
   let viaKey = false;
   if (looksLikeJwt(key)) {
     userId = await verifyOAuthToken(key);
+    // Tokens outlive account deletion; reject subjects that no longer exist.
+    if (userId) {
+      const { data, error } = await supabaseAdmin.auth.admin.getUserById(userId);
+      if (error || !data?.user) userId = null;
+    }
   } else {
     const { data: row } = await db.from("mcp_keys").select("user_id").eq("key_hash", await sha256Hex(key)).maybeSingle();
     userId = row?.user_id ?? null;
