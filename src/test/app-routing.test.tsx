@@ -1,8 +1,9 @@
 import { QueryClient } from "@tanstack/react-query";
-import { createRouter, rootRouteId } from "@tanstack/react-router";
+import { createRouter, isRedirect, rootRouteId } from "@tanstack/react-router";
 import { describe, expect, it } from "vitest";
 
 import { routeTree } from "@/routeTree.gen";
+import { Route as indexRoute } from "@/routes/index";
 
 // Match routes without running loaders or rendering: loaders may need a server or
 // network the test run lacks, and jsdom never loads the stylesheets React waits on.
@@ -13,5 +14,24 @@ describe("App routing", () => {
     const matches = router.matchRoutes("/");
 
     expect(matches.at(-1)?.routeId).not.toBe(rootRouteId);
+  });
+
+  it("hands an OAuth reconnect authorization id to the consent page", () => {
+    const beforeLoad = indexRoute.options.beforeLoad as unknown as (args: {
+      search: { authorization_id: string };
+    }) => unknown;
+    let thrown: unknown;
+    try {
+      beforeLoad({ search: { authorization_id: "reconnect-123" } });
+    } catch (error) {
+      thrown = error;
+    }
+
+    expect(isRedirect(thrown)).toBe(true);
+    if (isRedirect(thrown)) {
+      expect(thrown.options.to).toBe("/.lovable/oauth/consent");
+      expect(thrown.options.search).toEqual({ authorization_id: "reconnect-123" });
+      expect(thrown.options.replace).toBe(true);
+    }
   });
 });

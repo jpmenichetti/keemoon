@@ -1,5 +1,5 @@
 import { useT, LanguageSwitcher } from "@/lib/i18n";
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { MoonMark, MoonPhase } from "@/components/app/moon";
 import { toast } from "sonner";
@@ -21,7 +21,21 @@ export const Route = createFileRoute("/")({
       { name: "twitter:card", content: "summary" },
     ],
   }),
-  validateSearch: (s: Record<string, unknown>): { next?: string } => (typeof s["next"] === "string" ? { next: s["next"] } : {}),
+  validateSearch: (s: Record<string, unknown>): { next?: string; authorization_id?: string } => ({
+    ...(typeof s["next"] === "string" ? { next: s["next"] } : {}),
+    ...(typeof s["authorization_id"] === "string" ? { authorization_id: s["authorization_id"] } : {}),
+  }),
+  beforeLoad: ({ search }) => {
+    // The authorization server sends reconnects to the Site URL with this id.
+    // Hand them to consent instead of dropping the request on the homepage.
+    if (search.authorization_id) {
+      throw redirect({
+        to: "/.lovable/oauth/consent",
+        search: { authorization_id: search.authorization_id },
+        replace: true,
+      });
+    }
+  },
   component: Index,
 });
 
