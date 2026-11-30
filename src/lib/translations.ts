@@ -283,6 +283,8 @@ export const spanish = {
   "Returns to": "Vuelve a",
   "Allow": "Permitir",
   "Cancel connection": "Cancelar conexión",
+  "Sign in to connect": "Inicia sesión para conectar",
+  "Claude or ChatGPT wants to connect to your Keemoon account. Sign in with Google to continue.": "Claude o ChatGPT quiere conectarse a tu cuenta de Keemoon. Inicia sesión con Google para continuar.",
   "Could not complete the connection. Please try again.": "No se pudo completar la conexión. Inténtalo de nuevo.",
   "This connection request is missing or has expired. Start again from Claude or ChatGPT.": "Esta solicitud de conexión no existe o caducó. Vuelve a empezar desde Claude o ChatGPT.",
   "Add Keemoon in Claude or ChatGPT": "Añade Keemoon en Claude o ChatGPT",

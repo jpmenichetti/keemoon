@@ -1,6 +1,8 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { lovable } from "@/integrations/lovable/index";
+import { toast } from "sonner";
 import { useT, LanguageSwitcher } from "@/lib/i18n";
 import { MoonMark } from "@/components/app/moon";
 import { Button } from "@/components/ui/button";
@@ -23,12 +25,16 @@ export const Route = createFileRoute("/.lovable/oauth/consent")({
     authorization_id: typeof s["authorization_id"] === "string" ? s["authorization_id"] : "",
   }),
   loaderDeps: ({ search }) => ({ id: search.authorization_id }),
-  beforeLoad: async ({ search, location }) => {
+  beforeLoad: ({ search }) => {
     if (!search.authorization_id) throw new MissingRequest();
-    const { data } = await supabase.auth.getSession();
-    if (!data.session) throw redirect({ to: "/", search: { next: location.pathname + location.searchStr } });
   },
+  // Assistants open this page in a fresh browser with no Keemoon session.
+  // Sign in right here (returning to this same address) instead of bouncing to
+  // the landing page, which looks like the flow broke. The root auth listener
+  // re-runs this loader once the session lands.
   loader: async ({ deps }) => {
+    const { data: s } = await supabase.auth.getSession();
+    if (!s.session) return null;
     const { data, error } = await supabase.auth.oauth.getAuthorizationDetails(deps.id);
     if (error || !data) throw new MissingRequest();
     if (!("authorization_id" in data)) throw redirect({ href: data.redirect_url });
@@ -55,7 +61,36 @@ function Shell({ children }: { children: React.ReactNode }) {
 
 function Consent() {
   const { t } = useT();
-  const details = Route.useLoaderData();
+  const loaded = Route.useLoaderData();
+  if (!loaded) return <SignIn />;
+  return <Approve details={loaded} />;
+}
+
+function SignIn() {
+  const { t } = useT();
+  const [busy, setBusy] = useState(false);
+  async function signIn() {
+    setBusy(true);
+    const r = await lovable.auth.signInWithOAuth("google", { redirect_uri: window.location.href });
+    if (r.error) { toast.error(t("Sign-in failed. Please try again.")); setBusy(false); }
+  }
+  return (
+    <Shell>
+      <h1 className="text-2xl font-semibold">{t("Sign in to connect")}</h1>
+      <p className="mt-3 font-serif leading-relaxed">{t("Claude or ChatGPT wants to connect to your Keemoon account. Sign in with Google to continue.")}</p>
+      <Button variant="google" className="mt-6 w-full" disabled={busy} onClick={signIn}>
+        <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"/><path fill="#FBBC05" d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.310 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/></svg>
+        {t("Continue with Google")}
+      </Button>
+      <a href="/privacy" target="_blank" rel="noreferrer" className="mt-4 inline-block text-xs text-muted-foreground underline underline-offset-4">{t("Privacy policy")}</a>
+    </Shell>
+  );
+}
+
+type Details = NonNullable<ReturnType<typeof Route.useLoaderData>>;
+
+function Approve({ details }: { details: Details }) {
+  const { t } = useT();
   const { authorization_id } = Route.useSearch();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
