@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable/index";
 import { Button } from "@/components/ui/button";
-import { oauthReturnPath } from "@/lib/oauth-return-path";
+import { createOAuthReturnHandler, oauthReturnPath, oauthSignInRedirectUri } from "@/lib/oauth-return-path";
 
 const NEXT_KEY = "keemoon:next";
 
@@ -48,12 +48,14 @@ function Index() {
     // Remember where to return (e.g. the Claude connection page) across the Google round trip.
     const wanted = oauthReturnPath(next);
     if (wanted !== "/") sessionStorage.setItem(NEXT_KEY, wanted);
-    const go = () => {
-      const dest = oauthReturnPath(sessionStorage.getItem(NEXT_KEY));
-      sessionStorage.removeItem(NEXT_KEY);
-      if (dest !== "/") navigate({ href: dest });
-      else navigate({ to: "/home" });
-    };
+    const go = createOAuthReturnHandler(
+      () => sessionStorage.getItem(NEXT_KEY),
+      () => sessionStorage.removeItem(NEXT_KEY),
+      (dest) => {
+        if (dest !== "/") navigate({ href: dest });
+        else navigate({ to: "/home" });
+      },
+    );
     supabase.auth.getSession().then(({ data }) => { if (data.session) go(); });
     const { data } = supabase.auth.onAuthStateChange((e, s) => { if (e === "SIGNED_IN" && s) go(); });
     return () => data.subscription.unsubscribe();
@@ -61,7 +63,9 @@ function Index() {
 
   const signIn = async () => {
     setBusy(true);
-    const r = await lovable.auth.signInWithOAuth("google", { redirect_uri: window.location.origin });
+    const returnPath = oauthReturnPath(next ?? sessionStorage.getItem(NEXT_KEY));
+    const redirectUri = oauthSignInRedirectUri(window.location.origin, returnPath);
+    const r = await lovable.auth.signInWithOAuth("google", { redirect_uri: redirectUri });
     if (r.error) { toast.error(t("Sign-in failed. Please try again.")); setBusy(false); }
   };
 

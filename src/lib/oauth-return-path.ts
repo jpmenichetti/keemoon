@@ -11,3 +11,24 @@ export function oauthReturnPath(value: unknown): string {
     return "/";
   }
 }
+
+export function oauthSignInRedirectUri(origin: string, value: unknown): string {
+  const returnPath = oauthReturnPath(value);
+  return returnPath === "/" ? origin : `${origin}/?next=${encodeURIComponent(returnPath)}`;
+}
+
+export function createOAuthReturnHandler(
+  readPath: () => unknown,
+  clearPath: () => void,
+  navigate: (path: string) => void,
+): () => void {
+  let handled = false;
+  return () => {
+    // getSession and SIGNED_IN can both fire; never let the second send the user Home.
+    if (handled) return;
+    handled = true;
+    const returnPath = oauthReturnPath(readPath());
+    clearPath();
+    navigate(returnPath);
+  };
+}

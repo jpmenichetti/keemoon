@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { oauthReturnPath } from "./oauth-return-path";
+import { createOAuthReturnHandler, oauthReturnPath, oauthSignInRedirectUri } from "./oauth-return-path";
 
 describe("oauthReturnPath", () => {
   it("keeps the consent page with its authorization id", () => {
@@ -10,5 +10,34 @@ describe("oauthReturnPath", () => {
     expect(oauthReturnPath("//evil.example/x")).toBe("/");
     expect(oauthReturnPath("/\\evil.example/")).toBe("/");
     expect(oauthReturnPath(undefined)).toBe("/");
+  });
+});
+
+describe("OAuth sign-in return", () => {
+  it("carries the consent address through the Google redirect", () => {
+    expect(oauthSignInRedirectUri(
+      "https://keemoon.toolkas.cl",
+      "/.lovable/oauth/consent?authorization_id=abc",
+    )).toBe("https://keemoon.toolkas.cl/?next=%2F.lovable%2Foauth%2Fconsent%3Fauthorization_id%3Dabc");
+  });
+
+  it("uses the plain homepage for normal sign-in", () => {
+    expect(oauthSignInRedirectUri("https://keemoon.toolkas.cl", undefined)).toBe("https://keemoon.toolkas.cl");
+  });
+
+  it("consumes duplicate sign-in signals only once", () => {
+    const destinations: string[] = [];
+    let stored = "/.lovable/oauth/consent?authorization_id=abc";
+    const go = createOAuthReturnHandler(
+      () => stored,
+      () => { stored = ""; },
+      (path) => destinations.push(path),
+    );
+
+    go();
+    go();
+
+    expect(destinations).toEqual(["/.lovable/oauth/consent?authorization_id=abc"]);
+    expect(stored).toBe("");
   });
 });
