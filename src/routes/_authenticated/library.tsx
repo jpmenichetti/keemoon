@@ -1,5 +1,6 @@
 import { PlanDates } from "@/components/app/plan-dates";
 import { MoonPhase } from "@/components/app/moon";
+import { PlanArticle } from "@/components/app/plan-article";
 import { FullMoonCard } from "@/components/app/full-moon-card";
 import { useT } from "@/lib/i18n";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -56,6 +57,7 @@ function LibraryPage() {
               </div>
               <PlanDates plan={p} className="text-xs text-muted-foreground" />
               {p.status === "completed" && <div className="mt-4"><FullMoonCard plan={p} /></div>}
+              {p.status === "completed" && <div className="mt-4"><PlanArticle plan={p} /></div>}
               <div className="mt-4 space-y-2">
                 <p className="text-sm text-muted-foreground">{t("Progress")} · {number(done)} / {number(p.bits.length)} {t("bits")}</p>
                 <Progress value={p.bits.length ? done / p.bits.length * 100 : 0} />

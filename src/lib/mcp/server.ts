@@ -21,6 +21,7 @@ const INSTRUCTIONS = [
   "For a daily bit, always start with get_next_bit and follow the writing_rules it returns.",
   "Users can queue their next plan, pause the current plan, and resume a paused or abandoned plan; confirm any change to the current plan first.",
   "Users can like anonymous shared plans in the app's Explore page; use list_liked_plans to suggest those topics when starting a month or when asked, and get_shared_plan to adapt one. Never mention who shared a plan.",
+  "Every completed plan gets a reader-friendly article saved in Keemoon; see get_guide('article').",
   "The user's preferences (returned as user_preferences) override the base rules, except the core rules.",
   "When the user states a lasting preference about their bits (e.g. 'from now on, make my bits shorter'), save it with add_preference and confirm in one line. One-off requests are not preferences.",
 ].join(" ");
@@ -76,6 +77,7 @@ async function prefsOf(ctx: Ctx) {
 }
 
 const uuid = z.string().uuid();
+export const ARTICLE_MAX = 40_000;
 
 // Anonymous shared plans: explicit columns only, never owner_id or source_plan_id, and no counts of likes/takes.
 const SHARED_COLS = "id, topic, goal, language, research_window_months, outline, highlights, created_at";
@@ -188,7 +190,7 @@ const tools: Tool[] = [
       if (!plan) return { no_active_plan: true, writing_rules: joinRules(rmap, ["core", "daily_flow"]), user_preferences };
       const bits = must(await ctx.db.from("bits").select("*").eq("plan_id", plan.id).order("position")) ?? [];
       const bit = nextBit(bits);
-      if (!bit) return { plan_complete: true, plan_id: plan.id, writing_rules: joinRules(rmap, ["core", "month_review"]), user_preferences };
+      if (!bit) return { plan_complete: true, plan_id: plan.id, writing_rules: joinRules(rmap, ["core", "month_review", "article"]), user_preferences };
       const [week, s, notes, sources] = await Promise.all([
         ctx.db.from("weeks").select("number, title, goal").eq("id", bit.week_id).single(),
         settingsOf(ctx),
@@ -296,7 +298,7 @@ const tools: Tool[] = [
   },
   {
     name: "get_history",
-    description: "Get bits (with content, status, sources) and notes of a plan, optionally filtered by week and note kinds. Default: active plan, all weeks. Call before Saturday reviews and the final review, or to recall what was covered.",
+    description: "Get every bit (full content, status, sources) and all notes of a plan, optionally filtered by week and note kinds. Default: active plan, all weeks. Call before Saturday reviews and the final review, or to recall what was covered.",
     schema: z.object({ plan_id: uuid.optional(), week: z.number().int().min(1).max(4).optional(), kinds: z.array(noteKind).optional() }),
     readOnly: true,
     run: async (ctx, a) => {
@@ -319,7 +321,30 @@ const tools: Tool[] = [
     description: "Save the end-of-month final review (markdown, in the plan's language) and mark the plan completed. Call after the last bits are done and you've written the review with the user.",
     schema: z.object({ plan_id: uuid, content: z.string().min(1), highlights: z.array(z.string().trim().min(1).max(90)).min(1).max(3).optional() }),
     run: async (ctx, a) => {
-      return transitionPlan(ctx.db, ctx.userId, "final_review", a);
+      const result = await transitionPlan(ctx.db, ctx.userId, "final_review", a);
+      return { ...result, write_article_next: true };
+    },
+  },
+  {
+    name: "save_plan_article",
+    description: "Save (or overwrite) the reader-friendly markdown article for one of the user's completed plans. Follow get_guide('article') first.",
+    schema: z.object({ plan_id: uuid, title: z.string().trim().min(1).max(200), content: z.string().min(1).max(ARTICLE_MAX) }),
+    run: async (ctx, a) => {
+      const plan = await ownedPlan(ctx, a.plan_id);
+      if (plan.status !== "completed") throw new ToolError(`Articles can only be saved for completed plans. This plan is ${plan.status}; finish it and save the final review first.`);
+      must(await ctx.db.from("plans").update({ article_title: a.title, article: a.content, article_updated_at: new Date().toISOString() }).eq("id", plan.id).eq("user_id", ctx.userId));
+      return { ok: true };
+    },
+  },
+  {
+    name: "get_plan_article",
+    description: "Get the saved article of one of the user's plans: title, markdown content and updated_at, or article null if none exists.",
+    schema: z.object({ plan_id: uuid }),
+    readOnly: true,
+    run: async (ctx, a) => {
+      const plan = await ownedPlan(ctx, a.plan_id);
+      if (!plan.article) return { article: null };
+      return { title: plan.article_title, content: plan.article, updated_at: plan.article_updated_at };
     },
   },
   {
@@ -382,8 +407,8 @@ const tools: Tool[] = [
   },
   {
     name: "get_guide",
-    description: "Get the rules for a flow: start_month (when the user says 'start a new learning month'), daily_flow, month_review or conversation. Returns the core rules plus that rule, and the user's preferences (which override everything except the core rules).",
-    schema: z.object({ topic: z.enum(["start_month", "daily_flow", "month_review", "conversation"]) }),
+    description: "Get the rules for a flow: start_month (when the user says 'start a new learning month'), daily_flow, month_review, article (writing the article for a completed plan) or conversation. Returns the core rules plus that rule, and the user's preferences (which override everything except the core rules).",
+    schema: z.object({ topic: z.enum(["start_month", "daily_flow", "month_review", "article", "conversation"]) }),
     readOnly: true,
     run: async (ctx, a) => {
       const [rmap, prefs] = await Promise.all([rulesMap(ctx), prefsOf(ctx)]);

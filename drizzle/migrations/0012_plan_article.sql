@@ -1,0 +1,1 @@
+ALTER TABLE public.plans ADD COLUMN IF NOT EXISTS article_title text, ADD COLUMN IF NOT EXISTS article text, ADD COLUMN IF NOT EXISTS article_updated_at timestamptz;

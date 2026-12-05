@@ -48,8 +48,8 @@ function AppShell() {
     return <div className="flex min-h-screen items-center justify-center text-muted-foreground">{t("Loading\u2026")}</div>;
   }
   return (
-    <div className="min-h-screen pb-24 md:pb-10">
-      <header className="sticky top-0 z-10 border-b border-border bg-background/90 backdrop-blur">
+    <div className="min-h-screen pb-24 md:pb-10 print:p-0">
+      <header className="print:hidden sticky top-0 z-10 border-b border-border bg-background/90 backdrop-blur">
         <div className="mx-auto flex min-h-14 max-w-4xl flex-wrap items-center gap-2 px-4 py-2">
           <Link to="/home" className="flex items-center gap-2 font-serif text-base font-semibold">
             <MoonMark className="size-5 text-primary" /> Keemoon
@@ -82,10 +82,10 @@ function AppShell() {
           </div>
         </div>
       </header>
-      <main className="mx-auto max-w-2xl px-4 pt-6">
+      <main className="mx-auto max-w-2xl px-4 pt-6 print:max-w-none print:p-0">
         <Outlet />
       </main>
-      <nav className="fixed inset-x-0 bottom-0 z-10 border-t border-border bg-card md:hidden">
+      <nav className="print:hidden fixed inset-x-0 bottom-0 z-10 border-t border-border bg-card md:hidden">
         <div className="mx-auto grid max-w-md grid-cols-5">
           {tabs.map((t) => (
             <Link

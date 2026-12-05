@@ -293,6 +293,14 @@ export const spanish = {
   "Use this only if signing in from your assistant doesn't work for you.": "Úsala solo si iniciar sesión desde tu asistente no te funciona.",
   "Assistant": "Asistente",
   "Privacy policy": "Política de privacidad",
+  "Article": "Artículo",
+  "Read": "Leer",
+  "Download .md": "Descargar .md",
+  "Download PDF": "Descargar PDF",
+  "Couldn't copy": "No se pudo copiar",
+  "No article yet": "Aún no hay artículo",
+  "Back to plan": "Volver al plan",
+  "Your article will appear here. In Claude, say 'write the article for my {topic} plan'.": "Tu artículo aparecerá aquí. En Claude, di 'escribe el artículo de mi plan de {topic}'.",
 } as const;
 export type TranslationKey = keyof typeof spanish;
 export type Language = "en" | "es";

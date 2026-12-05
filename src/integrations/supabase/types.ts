@@ -32,6 +32,7 @@ export type Database = {
           type: Database["public"]["Enums"]["bit_type"]
           week_id: string
         }
+        ComputedFields: never
         Insert: {
           completed_at?: string | null
           content?: string | null
@@ -94,6 +95,7 @@ export type Database = {
           id: string
           invited_by: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email: string
@@ -115,6 +117,7 @@ export type Database = {
           last_used_at: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           key_hash: string
@@ -139,6 +142,7 @@ export type Database = {
           kind: Database["public"]["Enums"]["note_kind"]
           text: string
         }
+        ComputedFields: never
         Insert: {
           bit_id: string
           claude_response?: string | null
@@ -180,6 +184,7 @@ export type Database = {
           shared_plan_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           shared_plan_id: string
@@ -202,6 +207,9 @@ export type Database = {
       }
       plans: {
         Row: {
+          article: string | null
+          article_title: string | null
+          article_updated_at: string | null
           completed_at: string | null
           created_at: string
           end_date: string | null
@@ -218,7 +226,11 @@ export type Database = {
           topic: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
+          article?: string | null
+          article_title?: string | null
+          article_updated_at?: string | null
           completed_at?: string | null
           created_at?: string
           end_date?: string | null
@@ -236,6 +248,9 @@ export type Database = {
           user_id?: string
         }
         Update: {
+          article?: string | null
+          article_title?: string | null
+          article_updated_at?: string | null
           completed_at?: string | null
           created_at?: string
           end_date?: string | null
@@ -261,6 +276,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           content?: string
           key: string
@@ -284,6 +300,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           daily_run_time?: string | null
           default_research_window_months?: number
@@ -310,12 +327,13 @@ export type Database = {
           highlights: string[] | null
           id: string
           language: string
-          outline: Json
+          outline: NonNullable<Json>
           owner_id: string
           research_window_months: number | null
           source_plan_id: string | null
           topic: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           goal?: string | null
@@ -323,7 +341,7 @@ export type Database = {
           highlights?: string[] | null
           id?: string
           language?: string
-          outline?: Json
+          outline?: NonNullable<Json>
           owner_id: string
           research_window_months?: number | null
           source_plan_id?: string | null
@@ -336,7 +354,7 @@ export type Database = {
           highlights?: string[] | null
           id?: string
           language?: string
-          outline?: Json
+          outline?: NonNullable<Json>
           owner_id?: string
           research_window_months?: number | null
           source_plan_id?: string | null
@@ -354,6 +372,7 @@ export type Database = {
           url: string | null
           why_it_matters: string | null
         }
+        ComputedFields: never
         Insert: {
           bit_id: string
           id?: string
@@ -389,6 +408,7 @@ export type Database = {
           text: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -409,6 +429,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role: Database["public"]["Enums"]["app_role"]
@@ -429,6 +450,7 @@ export type Database = {
           plan_id: string
           title: string
         }
+        ComputedFields: never
         Insert: {
           goal?: string | null
           id?: string
@@ -460,7 +482,7 @@ export type Database = {
     Functions: {
       activate_queued_plan: { Args: { _user_id: string }; Returns: Json }
       explore_plan: { Args: { _id: string }; Returns: Json }
-      explore_plans: { Args: never; Returns: Json }
+      explore_plans: { Args: Record<PropertyKey, never>; Returns: Json }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -468,9 +490,9 @@ export type Database = {
         }
         Returns: boolean
       }
-      is_invited: { Args: never; Returns: boolean }
+      is_invited: { Args: Record<PropertyKey, never>; Returns: boolean }
       my_shared_plans: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           id: string
           source_plan_id: string
@@ -499,7 +521,10 @@ export type Database = {
       shared_plan_card: {
         Args: {
           _uid: string
-          s: Database["public"]["Tables"]["shared_plans"]["Row"]
+          s: Omit<
+            Database["public"]["Tables"]["shared_plans"]["Row"],
+            Database["public"]["Tables"]["shared_plans"]["ComputedFields"]
+          >
         }
         Returns: Json
       }

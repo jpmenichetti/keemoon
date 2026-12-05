@@ -21,6 +21,7 @@ import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticat
 import { Route as AuthenticatedSetupRouteImport } from './routes/_authenticated/setup'
 import { Route as ApiMcpRouteImport } from './routes/api/mcp'
 import { Route as DotlovableOauthConsentRouteImport } from './routes/[.]lovable.oauth.consent'
+import { Route as AuthenticatedArticleIdRouteImport } from './routes/_authenticated/article/$id'
 import { Route as AuthenticatedBitsIdRouteImport } from './routes/_authenticated/bits.$id'
 import { Route as AuthenticatedExploreIndexRouteImport } from './routes/_authenticated/explore/index'
 import { Route as AuthenticatedExploreIdRouteImport } from './routes/_authenticated/explore/$id'
@@ -86,6 +87,11 @@ const DotlovableOauthConsentRoute = DotlovableOauthConsentRouteImport.update({
   path: '/.lovable/oauth/consent',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedArticleIdRoute = AuthenticatedArticleIdRouteImport.update({
+  id: '/article/$id',
+  path: '/article/$id',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedBitsIdRoute = AuthenticatedBitsIdRouteImport.update({
   id: '/bits/$id',
   path: '/bits/$id',
@@ -121,6 +127,7 @@ export interface FileRoutesByFullPath {
   '/setup': typeof AuthenticatedSetupRoute
   '/api/mcp': typeof ApiMcpRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
+  '/article/$id': typeof AuthenticatedArticleIdRoute
   '/bits/$id': typeof AuthenticatedBitsIdRoute
   '/explore/$id': typeof AuthenticatedExploreIdRoute
   '/explore/': typeof AuthenticatedExploreIndexRoute
@@ -138,6 +145,7 @@ export interface FileRoutesByTo {
   '/setup': typeof AuthenticatedSetupRoute
   '/api/mcp': typeof ApiMcpRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
+  '/article/$id': typeof AuthenticatedArticleIdRoute
   '/bits/$id': typeof AuthenticatedBitsIdRoute
   '/explore/$id': typeof AuthenticatedExploreIdRoute
   '/explore': typeof AuthenticatedExploreIndexRoute
@@ -157,6 +165,7 @@ export interface FileRoutesById {
   '/_authenticated/setup': typeof AuthenticatedSetupRoute
   '/api/mcp': typeof ApiMcpRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
+  '/_authenticated/article/$id': typeof AuthenticatedArticleIdRoute
   '/_authenticated/bits/$id': typeof AuthenticatedBitsIdRoute
   '/_authenticated/explore/$id': typeof AuthenticatedExploreIdRoute
   '/_authenticated/explore/': typeof AuthenticatedExploreIndexRoute
@@ -176,6 +185,7 @@ export interface FileRouteTypes {
     | '/setup'
     | '/api/mcp'
     | '/.lovable/oauth/consent'
+    | '/article/$id'
     | '/bits/$id'
     | '/explore/$id'
     | '/explore/'
@@ -193,6 +203,7 @@ export interface FileRouteTypes {
     | '/setup'
     | '/api/mcp'
     | '/.lovable/oauth/consent'
+    | '/article/$id'
     | '/bits/$id'
     | '/explore/$id'
     | '/explore'
@@ -211,6 +222,7 @@ export interface FileRouteTypes {
     | '/_authenticated/setup'
     | '/api/mcp'
     | '/.lovable/oauth/consent'
+    | '/_authenticated/article/$id'
     | '/_authenticated/bits/$id'
     | '/_authenticated/explore/$id'
     | '/_authenticated/explore/'
@@ -312,6 +324,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DotlovableOauthConsentRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated/article/$id': {
+      id: '/_authenticated/article/$id'
+      path: '/article/$id'
+      fullPath: '/article/$id'
+      preLoaderRoute: typeof AuthenticatedArticleIdRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/bits/$id': {
       id: '/_authenticated/bits/$id'
       path: '/bits/$id'
@@ -350,6 +369,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedRulesRoute: typeof AuthenticatedRulesRoute
   AuthenticatedSettingsRoute: typeof AuthenticatedSettingsRoute
   AuthenticatedSetupRoute: typeof AuthenticatedSetupRoute
+  AuthenticatedArticleIdRoute: typeof AuthenticatedArticleIdRoute
   AuthenticatedBitsIdRoute: typeof AuthenticatedBitsIdRoute
   AuthenticatedExploreIdRoute: typeof AuthenticatedExploreIdRoute
   AuthenticatedExploreIndexRoute: typeof AuthenticatedExploreIndexRoute
@@ -362,6 +382,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedRulesRoute: AuthenticatedRulesRoute,
   AuthenticatedSettingsRoute: AuthenticatedSettingsRoute,
   AuthenticatedSetupRoute: AuthenticatedSetupRoute,
+  AuthenticatedArticleIdRoute: AuthenticatedArticleIdRoute,
   AuthenticatedBitsIdRoute: AuthenticatedBitsIdRoute,
   AuthenticatedExploreIdRoute: AuthenticatedExploreIdRoute,
   AuthenticatedExploreIndexRoute: AuthenticatedExploreIndexRoute,
