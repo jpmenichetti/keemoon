@@ -99,7 +99,7 @@ This repository contains the source for the hosted Keemoon app and remote MCP se
 - Plugin manifest: [`plugins/keemoon/.claude-plugin/plugin.json`](plugins/keemoon/.claude-plugin/plugin.json), with the remote MCP endpoint and directory metadata.
 - Documentation: this README and the standalone plugin [`README.md`](plugins/keemoon/README.md).
 - Privacy policy URL: https://keemoon.toolkas.cl/privacy
-- Directory icon: [`plugins/keemoon/icon.png`](plugins/keemoon/icon.png), a 512×512 PNG referenced by the manifest.
+- Directory icon: [`plugins/keemoon/.claude-plugin/icon.png`](plugins/keemoon/.claude-plugin/icon.png), a 512×512 PNG referenced by the manifest.
 - License: [`LICENSE`](LICENSE), Apache 2.0, with a copy in the plugin folder.
 
 The standalone plugin folder contains no `package.json` or lockfile. Its manifest connects directly to the hosted remote MCP server, with **no local launcher, dependency installation, `npx` command, or `uvx` command**. No connector code is installed or executed on the user's machine, so Verified-organization review for local code and launcher version pinning do not apply.

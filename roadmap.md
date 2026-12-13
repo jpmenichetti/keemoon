@@ -19,3 +19,4 @@
 - [x] Step 11: plan articles (columns, MCP save/get tools, article rule, reading view with copy/.md/PDF); tested with temp account; not published.
 - [x] Clean Anthropic submission wording and author metadata for the first rejection check.
 - [x] Inspect all plugin files for the second rejection check and validate the submission folder.
+- [x] Move the submission icon into `.claude-plugin`, update references, and verify both rejection checks and local validation.
