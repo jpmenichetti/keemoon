@@ -17,3 +17,5 @@
 - [x] Add and strictly validate Anthropic's plugin manifest with remote MCP, icon, license and privacy metadata.
 - [x] Isolate the plugin in `plugins/keemoon` without package or lock files, then strictly validate that submission path.
 - [x] Step 11: plan articles (columns, MCP save/get tools, article rule, reading view with copy/.md/PDF); tested with temp account; not published.
+- [x] Clean Anthropic submission wording and author metadata for the first rejection check.
+- [x] Inspect all plugin files for the second rejection check and validate the submission folder.

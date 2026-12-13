@@ -20,6 +20,6 @@ Private learning data is restricted to its owner. Shared plans are anonymous sna
 
 Enable the plugin, open the Keemoon MCP connection when prompted, sign in with Google, and allow the connection. Then ask Claude to **“start a new learning month.”**
 
-## Local code and dependencies
+## Hosted service
 
-This plugin declares only a remote HTTP MCP server. It contains no `package.json`, lockfile, dependency installation, local launcher, `npx` command, `uvx` command, executable script, or other code that runs on the user's machine.
+Keemoon runs as a hosted service. This plugin connects Claude to that service; it does not run code on your device.
