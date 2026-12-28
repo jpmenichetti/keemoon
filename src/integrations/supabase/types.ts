@@ -88,6 +88,54 @@ export type Database = {
           },
         ]
       }
+      blog_posts: {
+        Row: {
+          author_name: string | null
+          content: string
+          created_at: string
+          hidden: boolean
+          id: string
+          language: string
+          owner_id: string
+          slug: string
+          source_plan_id: string
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          author_name?: string | null
+          content: string
+          created_at?: string
+          hidden?: boolean
+          id?: string
+          language?: string
+          owner_id?: string
+          slug: string
+          source_plan_id: string
+          title: string
+        }
+        Update: {
+          author_name?: string | null
+          content?: string
+          created_at?: string
+          hidden?: boolean
+          id?: string
+          language?: string
+          owner_id?: string
+          slug?: string
+          source_plan_id?: string
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "blog_posts_source_plan_id_fkey"
+            columns: ["source_plan_id"]
+            isOneToOne: true
+            referencedRelation: "plans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       invites: {
         Row: {
           created_at: string
@@ -481,6 +529,12 @@ export type Database = {
     }
     Functions: {
       activate_queued_plan: { Args: { _user_id: string }; Returns: Json }
+      blog_hidden_posts: { Args: Record<PropertyKey, never>; Returns: Json }
+      blog_post_public: { Args: { _slug: string }; Returns: Json }
+      blog_posts_public: {
+        Args: { _language?: string; _limit?: number; _offset?: number }
+        Returns: Json
+      }
       explore_plan: { Args: { _id: string }; Returns: Json }
       explore_plans: { Args: Record<PropertyKey, never>; Returns: Json }
       has_role: {
@@ -503,6 +557,10 @@ export type Database = {
       plan_lifecycle: {
         Args: { _action: string; _args?: Json; _user_id: string }
         Returns: Json
+      }
+      set_blog_post_hidden: {
+        Args: { _hidden: boolean; _slug: string }
+        Returns: undefined
       }
       set_shared_plan_hidden: {
         Args: { _hidden: boolean; _id: string }

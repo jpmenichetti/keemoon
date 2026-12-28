@@ -118,13 +118,13 @@ function DeleteAccount() {
   return (
     <section className="mt-8 rounded-2xl border border-destructive/40 p-5">
       <h2 className="text-lg font-semibold text-destructive">{t("Delete account")}</h2>
-      <p className="mt-1 text-sm text-muted-foreground">{t("Permanently delete your account and all your data: plans, lessons, notes, preferences, likes and plans you shared in Explore. Claude or ChatGPT will lose access. This cannot be undone.")}</p>
+      <p className="mt-1 text-sm text-muted-foreground">{t("Permanently delete your account and all your data: plans, lessons, notes, preferences, likes, plans you shared in Explore and articles you published on the blog. Claude or ChatGPT will lose access. This cannot be undone.")}</p>
       <AlertDialog onOpenChange={(open) => { if (!open) setText(""); }}>
         <AlertDialogTrigger asChild><Button variant="destructive" className="mt-4">{t("Delete account")}</Button></AlertDialogTrigger>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>{t("Delete your account?")}</AlertDialogTitle>
-            <AlertDialogDescription>{t("Permanently delete your account and all your data: plans, lessons, notes, preferences, likes and plans you shared in Explore. Claude or ChatGPT will lose access. This cannot be undone.")}</AlertDialogDescription>
+            <AlertDialogDescription>{t("Permanently delete your account and all your data: plans, lessons, notes, preferences, likes, plans you shared in Explore and articles you published on the blog. Claude or ChatGPT will lose access. This cannot be undone.")}</AlertDialogDescription>
           </AlertDialogHeader>
           <div className="space-y-1.5">
             <Label htmlFor="delete-confirm">{t("Type DELETE to confirm")}</Label>

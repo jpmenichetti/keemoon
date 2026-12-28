@@ -3,6 +3,7 @@ import { BookOpen, Copy, Download, FileText } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { useT } from "@/lib/i18n";
+import { BlogShare } from "@/components/app/blog-share";
 import type { Database } from "@/integrations/supabase/types";
 
 type Plan = Database["public"]["Tables"]["plans"]["Row"];
@@ -51,6 +52,7 @@ export function PlanArticle({ plan }: { plan: Plan }) {
         <>
           <h3 className="mt-1 mb-3 text-lg font-semibold">{plan.article_title ?? plan.topic}</h3>
           <ArticleActions plan={plan} />
+          <div className="mt-3"><BlogShare plan={plan} /></div>
         </>
       ) : (
         <p className="mt-1 text-sm text-muted-foreground">{t("Your article will appear here. In Claude, say 'write the article for my {topic} plan'.").replace("{topic}", plan.topic)}</p>

@@ -8,6 +8,7 @@ import { fetchPlanFull } from "@/lib/api";
 import { useT } from "@/lib/i18n";
 import { PageTitle } from "@/components/app/bits";
 import { ArticleActions } from "@/components/app/plan-article";
+import { BlogShare } from "@/components/app/blog-share";
 
 export const Route = createFileRoute("/_authenticated/article/$id")({
   validateSearch: (s: Record<string, unknown>): { print?: boolean | undefined } => ({ print: s["print"] === true || s["print"] === "true" ? true : undefined }),
@@ -34,6 +35,7 @@ function ArticlePage() {
         <Link to="/plan" search={{ id: plan.id }} className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" />{t("Back to plan")}</Link>
         <ArticleActions plan={plan} showRead={false} />
       </div>
+      <div className="mb-6"><BlogShare plan={plan} /></div>
       <h1 className="font-serif text-3xl font-semibold leading-tight md:text-4xl">{plan.article_title ?? plan.topic}</h1>
       {plan.article_updated_at && <p className="mt-2 text-sm text-muted-foreground">{date(plan.article_updated_at)}</p>}
       <div className="prose-lesson mt-8">

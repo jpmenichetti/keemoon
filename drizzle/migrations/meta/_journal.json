@@ -92,6 +92,27 @@
       "when": 1796477543907,
       "tag": "0012_plan_article",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1798495194464,
+      "tag": "0013_blog_posts",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1798495258862,
+      "tag": "0014_blog_posts_policy_performance",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1798495530890,
+      "tag": "0015_blog_posts_hidden_stays_hidden",
+      "breakpoints": true
     }
   ]
 }

@@ -2,7 +2,7 @@ import { MoonMark } from "@/components/app/moon";
 import { useT, LanguageSwitcher } from "@/lib/i18n";
 import { createFileRoute, redirect, Outlet, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Home, CalendarDays, Library, Settings, Plug, Compass, LogOut, ScrollText } from "lucide-react";
+import { Home, CalendarDays, Library, Settings, Plug, Compass, LogOut, ScrollText, Newspaper } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { fetchGate } from "@/lib/api";
 import { Button } from "@/components/ui/button";
@@ -68,6 +68,9 @@ function AppShell() {
           </nav>
           <div className="ml-auto flex shrink-0 items-center md:ml-2">
             <LanguageSwitcher />
+            <Link to="/blog" className="ml-1 inline-flex items-center gap-1.5 rounded-md p-2 text-sm text-muted-foreground hover:text-foreground" aria-label={t("Blog")}>
+              <Newspaper className="size-4" /><span className="hidden md:inline">{t("Blog")}</span>
+            </Link>
             <Link to="/setup" className="rounded-md p-2 text-muted-foreground hover:text-foreground" aria-label={t("Connect Claude or ChatGPT")}>
               <Plug className="size-4" />
             </Link>

@@ -20,7 +20,7 @@ export type PrivacyContent = {
 export const privacyContent: Record<"en" | "es", PrivacyContent> = {
   en: {
     title: "Privacy policy",
-    effective: "Effective November 28, 2026",
+    effective: "Effective December 28, 2026",
     intro: "This policy explains what Keemoon collects, why, and what is sent to other services when you use the website or connect the Keemoon MCP connector.",
     back: "Back to Keemoon",
     analyticsProviderPrefix: "Lovable collects this data for us. ",
@@ -37,7 +37,7 @@ export const privacyContent: Record<"en" | "es", PrivacyContent> = {
           "Your interface language, time zone, preferred daily time, and default research window.",
           "Your plan topics, goals, dates, status, week outlines, lesson titles and objectives, Markdown lessons, reference answers, sources, notes, practice attempts, progress, highlights, and final reviews.",
           "The lasting learning preferences you save and the writing rules supplied to your assistant.",
-          "Anonymous snapshots of plans you choose to share, and your private likes. A hashed personal connector key and its last-used time if you use that legacy connection method.",
+          "Anonymous snapshots of plans you choose to share, the articles you choose to publish on the blog, and your private likes. A hashed personal connector key and its last-used time if you use that legacy connection method.",
         ],
       },
       {
@@ -45,7 +45,7 @@ export const privacyContent: Record<"en" | "es", PrivacyContent> = {
         title: "What the MCP connector sends",
         paragraphs: [
           "When you connect Claude or ChatGPT, your assistant can call Keemoon tools to read or change your own learning data. Keemoon receives the tool arguments and returns the requested results over HTTPS.",
-          "Depending on the tool used, those results can include your settings, plans, lessons, sources, reference answers, notes, preferences, progress, final reviews, liked plans, and anonymous shared-plan outlines. The assistant provider receives the results in your conversation under its own privacy terms.",
+          "Depending on the tool used, those results can include your settings, plans, lessons, sources, reference answers, notes, preferences, progress, final reviews, articles, liked plans, and anonymous shared-plan outlines. The assistant provider receives the results in your conversation under its own privacy terms.",
         ],
         bullets: [
           "Keemoon does not receive your entire conversation and does not read the assistant's memory, chat history, conversation summaries, or files.",
@@ -55,9 +55,10 @@ export const privacyContent: Record<"en" | "es", PrivacyContent> = {
       },
       {
         id: "sharing",
-        title: "Shared plans and full-moon cards",
+        title: "Shared plans, blog articles and full-moon cards",
         paragraphs: [
           "A plan is shared only when you choose to share it. Keemoon creates an anonymous snapshot containing its topic, goal, language, research window, outline, and selected highlights. Other Keemoon users and their connected assistants can read that snapshot. Your name, owner identifier, source-plan identifier, and like or take counts are not exposed.",
+          "An article is published on the Keemoon blog only when you choose to, in the app or by telling your connected assistant to do it. Keemoon creates a separate public copy with its title, text, language, date, and the name you choose to show, if any. Anyone on the internet can read it without signing in, and search engines may index it. Your account, email, plan, notes, and private article are not exposed, and later changes to your private article do not change the public copy. You can remove it from the blog at any time; copies others already made are outside our control. We may hide an article that is abusive or unlawful.",
           "Your likes are private. Your own connected assistant can receive your liked-plan list when you ask for suggestions or start a new month.",
           "Full-moon cards and their temporary display names are generated in your browser. Keemoon does not upload the image or temporary name. If you choose Web Share, the image goes to the destination you select; downloading keeps it on your device.",
         ],
@@ -89,7 +90,7 @@ export const privacyContent: Record<"en" | "es", PrivacyContent> = {
         id: "retention",
         title: "Retention and your choices",
         paragraphs: [
-          "We keep your account and learning data while your Keemoon account is active. You can edit or remove preferences and unshare shared plans using the app controls.",
+          "We keep your account and learning data while your Keemoon account is active. You can edit or remove preferences, unshare shared plans and remove your articles from the blog using the app controls.",
           "Disconnecting Claude or ChatGPT stops future connector access, but does not delete data already returned to that service or delete your Keemoon account. You can delete your account and all its data at any time from Settings, or ask us to do it through the privacy contact. Data already returned to Claude or ChatGPT stays in those services.",
           "Keemoon does not sell your personal information or use your private learning content for advertising.",
         ],
@@ -103,7 +104,7 @@ export const privacyContent: Record<"en" | "es", PrivacyContent> = {
   },
   es: {
     title: "Política de privacidad",
-    effective: "Vigente desde el 28 de noviembre de 2026",
+    effective: "Vigente desde el 28 de diciembre de 2026",
     intro: "Esta política explica qué información recopila Keemoon, con qué fin y qué datos se envían a otros servicios cuando usas el sitio o conectas el conector MCP de Keemoon.",
     back: "Volver a Keemoon",
     analyticsProviderPrefix: "Lovable recopila estos datos por nosotros. ",
@@ -120,7 +121,7 @@ export const privacyContent: Record<"en" | "es", PrivacyContent> = {
           "El idioma de la interfaz, tu zona horaria, la hora diaria que prefieres y tu período de investigación predeterminado.",
           "Los temas, objetivos, fechas y estados de tus planes; los esquemas semanales; títulos y objetivos de las píldoras; lecciones en Markdown; respuestas de referencia; fuentes; notas; intentos de práctica; avance; aprendizajes destacados y repasos finales.",
           "Las preferencias de aprendizaje duraderas que guardas y las reglas de escritura que recibe tu asistente.",
-          "Copias anónimas de los planes que decides compartir y tus me gusta privados. El hash de una URL personal del conector y su última fecha de uso, si utilizas ese método de conexión anterior.",
+          "Copias anónimas de los planes que decides compartir, los artículos que decides publicar en el blog y tus me gusta privados. El hash de una URL personal del conector y su última fecha de uso, si utilizas ese método de conexión anterior.",
         ],
       },
       {
@@ -128,7 +129,7 @@ export const privacyContent: Record<"en" | "es", PrivacyContent> = {
         title: "Qué envía el conector MCP",
         paragraphs: [
           "Cuando conectas Claude o ChatGPT, tu asistente puede llamar a las herramientas de Keemoon para leer o modificar tus propios datos de aprendizaje. Keemoon recibe los argumentos de cada herramienta y devuelve los resultados solicitados mediante HTTPS.",
-          "Según la herramienta utilizada, los resultados pueden incluir tu configuración, planes, lecciones, fuentes, respuestas de referencia, notas, preferencias, avance, repasos finales, planes favoritos y esquemas anónimos de planes compartidos. El proveedor del asistente recibe los resultados dentro de tu conversación según sus propias condiciones de privacidad.",
+          "Según la herramienta utilizada, los resultados pueden incluir tu configuración, planes, lecciones, fuentes, respuestas de referencia, notas, preferencias, avance, repasos finales, artículos, planes favoritos y esquemas anónimos de planes compartidos. El proveedor del asistente recibe los resultados dentro de tu conversación según sus propias condiciones de privacidad.",
         ],
         bullets: [
           "Keemoon no recibe toda tu conversación ni lee la memoria, el historial de chats, los resúmenes de conversaciones o los archivos del asistente.",
@@ -138,9 +139,10 @@ export const privacyContent: Record<"en" | "es", PrivacyContent> = {
       },
       {
         id: "sharing",
-        title: "Planes compartidos y tarjetas de luna llena",
+        title: "Planes compartidos, artículos del blog y tarjetas de luna llena",
         paragraphs: [
           "Un plan solo se comparte cuando tú lo decides. Keemoon crea una copia anónima con su tema, objetivo, idioma, período de investigación, esquema y aprendizajes destacados seleccionados. Otras personas que usan Keemoon y sus asistentes conectados pueden leer esa copia. Nunca se exponen tu nombre, tu identificador de propietario, el identificador del plan original ni los conteos de me gusta o de uso.",
+          "Un artículo se publica en el blog de Keemoon solo cuando tú lo decides, en la aplicación o pidiéndoselo a tu asistente conectado. Keemoon crea una copia pública separada con su título, texto, idioma, fecha y el nombre que elijas mostrar, si eliges alguno. Cualquier persona en internet puede leerla sin iniciar sesión, y los buscadores pueden indexarla. No se exponen tu cuenta, tu correo, tu plan, tus notas ni tu artículo privado, y los cambios posteriores en tu artículo privado no modifican la copia pública. Puedes quitarla del blog cuando quieras; las copias que otras personas ya hayan hecho están fuera de nuestro control. Podemos ocultar un artículo abusivo o ilegal.",
           "Tus me gusta son privados. Tu propio asistente conectado puede recibir tu lista de planes favoritos cuando le pides sugerencias o comienzas un nuevo mes.",
           "Las tarjetas de luna llena y el nombre temporal que muestran se generan en tu navegador. Keemoon no sube la imagen ni guarda el nombre temporal. Si eliges Compartir, la imagen se envía al destino que selecciones; si la descargas, queda en tu dispositivo.",
         ],
@@ -172,7 +174,7 @@ export const privacyContent: Record<"en" | "es", PrivacyContent> = {
         id: "retention",
         title: "Conservación y tus opciones",
         paragraphs: [
-          "Conservamos tu cuenta y tus datos de aprendizaje mientras tu cuenta de Keemoon esté activa. Puedes editar o eliminar preferencias y dejar de compartir planes mediante los controles de la aplicación.",
+          "Conservamos tu cuenta y tus datos de aprendizaje mientras tu cuenta de Keemoon esté activa. Puedes editar o eliminar preferencias, dejar de compartir planes y quitar tus artículos del blog mediante los controles de la aplicación.",
           "Desconectar Claude o ChatGPT impide futuros accesos del conector, pero no elimina los datos que ya se enviaron a ese servicio ni borra tu cuenta de Keemoon. Puedes eliminar tu cuenta y todos sus datos en cualquier momento desde Ajustes, o pedirnos que lo hagamos mediante el contacto de privacidad. Los datos que ya se enviaron a Claude o ChatGPT permanecen en esos servicios.",
           "Keemoon no vende tu información personal ni utiliza tu contenido privado de aprendizaje con fines publicitarios.",
         ],

@@ -1,5 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
 import type { Database, Json } from "@/integrations/supabase/types";
+import { publishBlogPost, unpublishBlogPost, type PublishInput } from "@/lib/blog";
 
 export type Plan = Database["public"]["Tables"]["plans"]["Row"];
 export type Week = Database["public"]["Tables"]["weeks"]["Row"];
@@ -195,4 +196,27 @@ export async function sharePlan(planId: string, topic: string, goal: string, out
 }
 export async function unsharePlan(id: string) {
   check(await supabase.rpc("unshare_plan", { _id: id }));
+}
+
+// Public blog: authors publish and remove their own copies under RLS; moderation is owner-only RPCs.
+export async function fetchMyBlogPosts() {
+  const uid = await getUserId();
+  if (!uid) return [];
+  return list(await supabase.from("blog_posts").select("source_plan_id, slug, hidden").eq("owner_id", uid));
+}
+export async function publishArticle(input: PublishInput) {
+  const uid = await getUserId();
+  if (!uid) throw new Error("Not signed in");
+  return publishBlogPost(supabase, uid, input);
+}
+export async function unpublishArticle(planId: string) {
+  const uid = await getUserId();
+  if (!uid) throw new Error("Not signed in");
+  await unpublishBlogPost(supabase, uid, planId);
+}
+export async function fetchHiddenBlogPosts() {
+  return (check(await supabase.rpc("blog_hidden_posts")) ?? []) as unknown as { slug: string; title: string; created_at: string }[];
+}
+export async function setBlogPostHidden(slug: string, hidden: boolean) {
+  check(await supabase.rpc("set_blog_post_hidden", { _slug: slug, _hidden: hidden }));
 }

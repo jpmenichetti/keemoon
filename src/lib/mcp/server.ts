@@ -8,9 +8,10 @@ import { computeStreak, nextBit } from "@/lib/streak";
 import { sha256Hex } from "./keys";
 import { looksLikeJwt, verifyOAuthToken } from "./oauth";
 import { transitionPlan } from "@/lib/plan-lifecycle";
+import { BLOG_AUTHOR_MAX, BlogError, publishBlogPost, unpublishBlogPost } from "@/lib/blog";
 
 type DB = SupabaseClient<Database>;
-type Ctx = { db: DB; userId: string };
+type Ctx = { db: DB; userId: string; origin: string };
 
 const SUPPORTED = ["2025-06-18", "2025-03-26"];
 const SERVER_INFO = { name: "keemoon", title: "Keemoon", version: "1.0.0" };
@@ -21,7 +22,7 @@ const INSTRUCTIONS = [
   "For a daily bit, always start with get_next_bit and follow the writing_rules it returns.",
   "Users can queue their next plan, pause the current plan, and resume a paused or abandoned plan; confirm any change to the current plan first.",
   "Users can like anonymous shared plans in the app's Explore page; use list_liked_plans to suggest those topics when starting a month or when asked, and get_shared_plan to adapt one. Never mention who shared a plan.",
-  "Every completed plan gets a reader-friendly article saved in Keemoon; see get_guide('article').",
+  "Every completed plan gets a reader-friendly article saved in Keemoon; see get_guide('article'). After saving one, ask whether the user wants it on the public Keemoon blog and publish it only after a clear yes.",
   "The user's preferences (returned as user_preferences) override the base rules, except the core rules.",
   "When the user states a lasting preference about their bits (e.g. 'from now on, make my bits shorter'), save it with add_preference and confirm in one line. One-off requests are not preferences.",
 ].join(" ");
@@ -75,6 +76,13 @@ function joinRules(map: Map<string, { title: string; content: string }>, keys: s
 async function prefsOf(ctx: Ctx) {
   return must(await ctx.db.from("user_preferences").select("id, text, created_at").eq("user_id", ctx.userId).order("created_at")) ?? [];
 }
+
+// Public blog: the published copy of a plan's article, looked up by the caller's own plan.
+async function publishedUrl(ctx: Ctx, planId: string) {
+  const row = must(await ctx.db.from("blog_posts").select("slug").eq("source_plan_id", planId).eq("owner_id", ctx.userId).maybeSingle());
+  return row ? blogUrl(ctx, row.slug) : null;
+}
+const blogUrl = (ctx: Ctx, slug: string) => `${ctx.origin}/blog/${slug}`;
 
 const uuid = z.string().uuid();
 export const ARTICLE_MAX = 40_000;
@@ -333,7 +341,9 @@ const tools: Tool[] = [
       const plan = await ownedPlan(ctx, a.plan_id);
       if (plan.status !== "completed") throw new ToolError(`Articles can only be saved for completed plans. This plan is ${plan.status}; finish it and save the final review first.`);
       must(await ctx.db.from("plans").update({ article_title: a.title, article: a.content, article_updated_at: new Date().toISOString() }).eq("id", plan.id).eq("user_id", ctx.userId));
-      return { ok: true };
+      const published_url = await publishedUrl(ctx, plan.id);
+      if (published_url) return { ok: true, published_url, note: "The public blog still shows the earlier version. Ask the user whether to replace it; if yes, call unpublish_plan_article and then publish_plan_article." };
+      return { ok: true, ask_to_publish: true, note: "Ask the user whether they want this article on the public Keemoon blog, with a name or anonymously. Call publish_plan_article only after a clear yes." };
     },
   },
   {
@@ -344,7 +354,36 @@ const tools: Tool[] = [
     run: async (ctx, a) => {
       const plan = await ownedPlan(ctx, a.plan_id);
       if (!plan.article) return { article: null };
-      return { title: plan.article_title, content: plan.article, updated_at: plan.article_updated_at };
+      return { title: plan.article_title, content: plan.article, updated_at: plan.article_updated_at, published_url: await publishedUrl(ctx, plan.id) };
+    },
+  },
+  {
+    name: "publish_plan_article",
+    description: "Publish the saved article of one of the user's completed plans on the public Keemoon blog and return its public link. Anyone on the internet can read it, so call only after the user clearly says yes. Pass author_name only if the user wants a name shown; leave it out to publish anonymously.",
+    schema: z.object({ plan_id: uuid, author_name: z.string().trim().min(1).max(BLOG_AUTHOR_MAX).optional() }),
+    run: async (ctx, a) => {
+      const plan = await ownedPlan(ctx, a.plan_id);
+      if (!plan.article) throw new ToolError("This plan has no saved article yet. Follow get_guide('article') and save it with save_plan_article first.");
+      try {
+        const { slug } = await publishBlogPost(ctx.db, ctx.userId, { planId: plan.id, title: plan.article_title ?? plan.topic, content: plan.article, language: plan.language, authorName: a.author_name });
+        return { ok: true, url: blogUrl(ctx, slug), author_name: a.author_name ?? null };
+      } catch (e) {
+        if (!(e instanceof BlogError)) throw e;
+        throw new ToolError(e.slug ? `This article is already on the blog at ${blogUrl(ctx, e.slug)}. To publish the current version, call unpublish_plan_article first, then publish_plan_article again.` : `${e.message}.`);
+      }
+    },
+  },
+  {
+    name: "unpublish_plan_article",
+    description: "Remove the published copy of a plan's article from the public Keemoon blog; its link stops working. The saved article in Keemoon is kept. Call when the user asks to take it down, or before publishing a newer version.",
+    schema: z.object({ plan_id: uuid }),
+    run: async (ctx, a) => {
+      const plan = await ownedPlan(ctx, a.plan_id);
+      let removed: boolean;
+      try { removed = await unpublishBlogPost(ctx.db, ctx.userId, plan.id); }
+      catch (e) { if (e instanceof BlogError) throw new ToolError(`${e.message}.`); throw e; }
+      if (!removed) throw new ToolError("This plan's article is not on the blog.");
+      return { ok: true };
     },
   },
   {
@@ -501,7 +540,7 @@ async function authenticate(request: Request): Promise<Auth> {
   }
   if (!userId) return { error: "invalid" };
   if (viaKey) await db.from("mcp_keys").update({ last_used_at: new Date().toISOString() }).eq("user_id", userId);
-  return { ctx: { db, userId } };
+  return { ctx: { db, userId, origin: url.origin } };
 }
 
 async function handleMessage(ctx: Ctx, msg: any): Promise<object | null> {

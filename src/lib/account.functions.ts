@@ -38,6 +38,7 @@ export const deleteAccount = createServerFn({ method: "POST" })
       check(await db.from("plans").update({ source_shared_plan_id: null }).in("source_shared_plan_id", sharedIds));
       check(await db.from("shared_plans").delete().in("id", sharedIds));
     }
+    check(await db.from("blog_posts").delete().eq("owner_id", userId));
     check(await db.from("plans").delete().eq("user_id", userId));
     check(await db.from("user_preferences").delete().eq("user_id", userId));
     check(await db.from("settings").delete().eq("user_id", userId));
