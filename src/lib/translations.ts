@@ -302,6 +302,7 @@ export const spanish = {
   "Back to plan": "Volver al plan",
   "Your article will appear here. In Claude, say 'write the article for my {topic} plan'.": "Tu artículo aparecerá aquí. En Claude, di 'escribe el artículo de mi plan de {topic}'.",
   "Blog": "Blog",
+  "Read the blog": "Leer el blog",
   "Share to blog": "Publicar en el blog",
   "Review before publishing. This copy becomes public: anyone can read it on the Keemoon blog. Edit or remove anything personal; your private article stays as it is.": "Revisa antes de publicar. Esta copia será pública: cualquier persona podrá leerla en el blog de Keemoon. Edita o quita cualquier dato personal; tu artículo privado queda tal como está.",
   "Article text": "Texto del artículo",

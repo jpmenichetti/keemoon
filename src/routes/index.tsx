@@ -2,6 +2,7 @@ import { useT, LanguageSwitcher } from "@/lib/i18n";
 import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { MoonMark, MoonPhase } from "@/components/app/moon";
+import { ArrowRight, BookOpen } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable/index";
@@ -9,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { createOAuthReturnHandler, oauthReturnPath, oauthSignInRedirectUri } from "@/lib/oauth-return-path";
 
 const NEXT_KEY = "keemoon:next";
+const BLOG_DESCRIPTION = "Articles written by Keemoon learners after a month with one topic.";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -89,8 +91,20 @@ function Index() {
             {t("Continue with Google")}
           </Button>
           <p className="mt-3 text-xs text-muted-foreground">{t("Your lessons are private to you.")}</p>
-          <p className="mt-3 flex justify-center gap-4 text-xs text-muted-foreground">
-            <Link to="/blog" className="underline underline-offset-4">{t("Blog")}</Link>
+          <Link
+            to="/blog"
+            className="mt-6 flex items-center gap-3 rounded-2xl border border-border bg-card p-4 text-left shadow-soft transition-transform hover:-translate-y-0.5"
+          >
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-accent text-accent-foreground">
+              <BookOpen className="size-4" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-medium">{t("Read the blog")}</span>
+              <span className="mt-0.5 block font-serif text-xs leading-relaxed text-muted-foreground">{t(BLOG_DESCRIPTION)}</span>
+            </span>
+            <ArrowRight className="size-4 shrink-0 text-muted-foreground" />
+          </Link>
+          <p className="mt-4 text-center text-xs text-muted-foreground">
             <Link to="/privacy" className="underline underline-offset-4">{t("Privacy policy")}</Link>
           </p>
         </div>
