@@ -326,10 +326,16 @@ const tools: Tool[] = [
   },
   {
     name: "save_final_review",
-    description: "Save the end-of-month final review (markdown, in the plan's language) and mark the plan completed. Call after the last bits are done and you've written the review with the user.",
+    description: "Save the end-of-month final review (markdown, in the plan's language) and mark the plan completed. Only works once every bit of the plan is done (get_next_bit returns plan_complete); it is refused otherwise. Call after you've written the review with the user.",
     schema: z.object({ plan_id: uuid, content: z.string().min(1), highlights: z.array(z.string().trim().min(1).max(90)).min(1).max(3).optional() }),
     run: async (ctx, a) => {
-      const result = await transitionPlan(ctx.db, ctx.userId, "final_review", a);
+      let result;
+      try { result = await transitionPlan(ctx.db, ctx.userId, "final_review", a); }
+      catch (e) {
+        // The database refuses to complete a plan while any lesson is not done.
+        if (e instanceof Error && e.message.includes("lessons that are not done")) throw new ToolError("This plan still has bits that are not done, so it cannot be completed yet. Call get_next_bit and finish every bit (skipped ones included) before saving the final review.");
+        throw e;
+      }
       return { ...result, write_article_next: true };
     },
   },

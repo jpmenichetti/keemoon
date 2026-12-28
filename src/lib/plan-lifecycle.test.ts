@@ -82,6 +82,14 @@ describe.skipIf(!enabled)("plan lifecycle through the MCP endpoint", () => {
     const r = await requireDb().from("plans").insert({ user_id: userId, topic: "Forbidden", status: "queued" });
     expect(r.error?.code).toBe("23505");
   });
+  it("refuses the final review while any lesson is not done", async () => {
+    const refused = await call("save_final_review", { plan_id: a, content: "Review" });
+    expect(refused.isError).toBe(true);
+    expect((await plans()).find(p => p.id === a)?.status).toBe("active");
+    const direct = await requireDb().from("plans").update({ status: "completed" }).eq("id", a);
+    expect(direct.error?.code).toBe("23514");
+    expect((await requireDb().from("bits").update({ status: "done" }).eq("plan_id", a)).error).toBeNull();
+  });
   it("activates the queued plan on final review starting today locally with a 28-day estimate", async () => {
     const result = await call("save_final_review", { plan_id: a, content: "Review", highlights: ["How surgical robots scale and filter movement"] });
     const completed = await requireDb().from("plans").select("highlights, completed_at").eq("id", a).single();
