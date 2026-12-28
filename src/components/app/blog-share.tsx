@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ExternalLink, Globe, Link2 } from "lucide-react";
+import { ExternalLink, Globe, Link2, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -9,7 +9,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
-import { fetchMyBlogPosts, publishArticle, unpublishArticle, type Plan } from "@/lib/api";
+import { fetchDisplayName, fetchMyBlogPosts, publishArticle, unpublishArticle, type Plan } from "@/lib/api";
 import { BLOG_AUTHOR_MAX, BLOG_CONTENT_MAX, BLOG_TITLE_MAX, normalizeLanguage, stripLeadingTitle } from "@/lib/blog";
 import { languageName } from "@/components/app/explore-ui";
 import { useT } from "@/lib/i18n";
@@ -20,6 +20,7 @@ export function BlogShare({ plan }: { plan: Plan }) {
   const qc = useQueryClient();
   const enabled = plan.status === "completed" && !plan.is_demo && !!plan.article;
   const posts = useQuery({ queryKey: ["myBlogPosts"], queryFn: fetchMyBlogPosts, enabled });
+  const displayName = useQuery({ queryKey: ["displayName"], queryFn: fetchDisplayName, enabled, staleTime: Infinity });
   const [open, setOpen] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -37,8 +38,9 @@ export function BlogShare({ plan }: { plan: Plan }) {
     setTitle(plan.article_title ?? plan.topic);
     setBody(stripLeadingTitle(plan.article ?? ""));
     setLanguage(planLanguage);
-    setName("");
+    setName(displayName.data ?? "");
     setOpen(true);
+    if (!displayName.data) void displayName.refetch().then((r) => { const n = r.data ?? ""; if (n) setName((cur) => (cur === "" ? n : cur)); });
   };
   const publish = async () => {
     setBusy(true);
@@ -101,8 +103,15 @@ export function BlogShare({ plan }: { plan: Plan }) {
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="blog-author">{t("Name to show (optional)")}</Label>
-            <Input id="blog-author" maxLength={BLOG_AUTHOR_MAX} autoComplete="off" value={name} onChange={(e) => setName(e.target.value)} />
-            <p className="text-sm text-muted-foreground">{t("Leave it blank to publish anonymously.")}</p>
+            <div className="relative">
+              <Input id="blog-author" maxLength={BLOG_AUTHOR_MAX} autoComplete="off" className="pr-9" value={name} onChange={(e) => setName(e.target.value)} />
+              {name && (
+                <Button type="button" variant="ghost" size="icon" aria-label={t("Clear name")} className="absolute inset-y-0 right-0 h-auto w-9 text-muted-foreground hover:text-foreground" onClick={() => setName("")}>
+                  <X className="size-4" />
+                </Button>
+              )}
+            </div>
+            <p className="text-sm text-muted-foreground">{t("This name appears with your article. Clear it to publish anonymously.")}</p>
           </div>
           <div className="flex justify-end gap-2">
             <Button variant="ghost" onClick={() => setOpen(false)}>{t("Cancel")}</Button>
