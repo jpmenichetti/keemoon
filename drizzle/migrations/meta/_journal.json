@@ -127,6 +127,13 @@
       "when": 1798498454222,
       "tag": "0017_completed_plans_need_all_lessons_done",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1798499674895,
+      "tag": "0018_pin_plan_completed_at",
+      "breakpoints": true
     }
   ]
 }
