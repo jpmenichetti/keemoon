@@ -1,19 +1,26 @@
 import { describe, expect, it } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
-import { BlogError, blogSlug, excerptOf, publishBlogPost, stripLeadingTitle, unpublishBlogPost } from "./blog";
+import { BlogError, blogSlug, excerptOf, publishBlogPost, stripLeadingTitle, unpublishBlogPost, updateBlogPost } from "./blog";
 
 type Row = Record<string, unknown>;
 // Minimal stand-in for the database client: filters by .eq and records inserts.
 function fakeDb(tables: { plans: Row[]; blog_posts: Row[] }) {
   const from = (name: "plans" | "blog_posts") => {
     const filters: [string, unknown][] = [];
+    let patch: Row | null = null;
     const rows = () => tables[name].filter((r) => filters.every(([k, v]) => r[k] === v));
     const q = {
       select: () => q,
       eq: (k: string, v: unknown) => { filters.push([k, v]); return q; },
       maybeSingle: async () => ({ data: rows()[0] ?? null, error: null }),
       insert: async (row: Row) => { tables[name].push(row); return { error: null }; },
+      update: (changes: Row) => { patch = changes; return q; },
+      then: (resolve: (result: { data: Row[]; error: null }) => void) => {
+        const hit = rows();
+        if (patch) for (const row of hit) Object.assign(row, patch);
+        resolve({ data: hit, error: null });
+      },
     };
     return q;
   };
@@ -57,6 +64,35 @@ describe("publishing an article to the blog", () => {
     expect(error).toBeInstanceOf(BlogError);
     expect((error as BlogError).slug).toBe("old-abc234");
     expect(tables.blog_posts).toHaveLength(1);
+  });
+});
+
+describe("updating an article on the blog", () => {
+  const plans = [{ id: "p1", user_id: "u1", status: "completed", is_demo: false }];
+  const published = () => ({ source_plan_id: "p1", owner_id: "u1", slug: "old-title-abc234", title: "Old title", content: "Old text.", language: "en", author_name: "Juan Pablo", hidden: false });
+
+  it("replaces the text and keeps the same link, even when the title changes", async () => {
+    const tables = { plans, blog_posts: [published()] as Row[] };
+    const { slug } = await updateBlogPost(fakeDb(tables), "u1", input);
+    expect(slug).toBe("old-title-abc234");
+    expect(tables.blog_posts).toHaveLength(1);
+    expect(tables.blog_posts[0]).toMatchObject({ slug: "old-title-abc234", title: "¿Qué es la IA? Año 1", content: "First paragraph.", language: "es", author_name: "Juan Pablo" });
+  });
+  it("makes the article anonymous when the name is cleared", async () => {
+    const tables = { plans, blog_posts: [published()] as Row[] };
+    await updateBlogPost(fakeDb(tables), "u1", { ...input, authorName: "  " });
+    expect(tables.blog_posts[0]?.["author_name"]).toBeNull();
+  });
+  it("refuses an article that is not on the blog or belongs to someone else", async () => {
+    await expect(updateBlogPost(fakeDb({ plans, blog_posts: [] }), "u1", input)).rejects.toThrow("This article is not on the blog");
+    const tables = { plans, blog_posts: [published()] as Row[] };
+    await expect(updateBlogPost(fakeDb(tables), "someone-else", input)).rejects.toThrow("This article is not on the blog");
+    expect(tables.blog_posts[0]?.["title"]).toBe("Old title");
+  });
+  it("refuses an article a moderator hid", async () => {
+    const tables = { plans, blog_posts: [{ ...published(), hidden: true }] as Row[] };
+    await expect(updateBlogPost(fakeDb(tables), "u1", input)).rejects.toThrow("hidden by a moderator");
+    expect(tables.blog_posts[0]?.["title"]).toBe("Old title");
   });
 });
 

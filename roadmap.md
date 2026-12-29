@@ -21,3 +21,4 @@
 - [x] Inspect all plugin files for the second rejection check and validate the submission folder.
 - [x] Move the submission icon into `.claude-plugin`, update references, and verify both rejection checks and local validation.
 - [x] Public blog: share a completed plan's article as a public copy (optional name), blog list and article pages, header link, assistant publish/unpublish tools and updated article rule.
+- [x] Blog articles can be updated in place (app and assistant) so their link never changes.

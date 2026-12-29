@@ -134,6 +134,20 @@
       "when": 1798499674895,
       "tag": "0018_pin_plan_completed_at",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1798580959383,
+      "tag": "0019_blog_posts_update_in_place",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1798581149651,
+      "tag": "0020_blog_posts_update_text_only",
+      "breakpoints": true
     }
   ]
 }

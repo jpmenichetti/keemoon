@@ -8,7 +8,7 @@ import { computeStreak, nextBit } from "@/lib/streak";
 import { sha256Hex } from "./keys";
 import { looksLikeJwt, verifyOAuthToken } from "./oauth";
 import { transitionPlan } from "@/lib/plan-lifecycle";
-import { BLOG_AUTHOR_MAX, BlogError, publishBlogPost, unpublishBlogPost } from "@/lib/blog";
+import { BLOG_AUTHOR_MAX, BlogError, publishBlogPost, unpublishBlogPost, updateBlogPost } from "@/lib/blog";
 
 type DB = SupabaseClient<Database>;
 type Ctx = { db: DB; userId: string; origin: string };
@@ -348,7 +348,7 @@ const tools: Tool[] = [
       if (plan.status !== "completed") throw new ToolError(`Articles can only be saved for completed plans. This plan is ${plan.status}; finish it and save the final review first.`);
       must(await ctx.db.from("plans").update({ article_title: a.title, article: a.content, article_updated_at: new Date().toISOString() }).eq("id", plan.id).eq("user_id", ctx.userId));
       const published_url = await publishedUrl(ctx, plan.id);
-      if (published_url) return { ok: true, published_url, note: "The public blog still shows the earlier version. Ask the user whether to replace it; if yes, call unpublish_plan_article and then publish_plan_article." };
+      if (published_url) return { ok: true, published_url, note: "The public blog still shows the earlier version. Ask the user whether to update it; if yes, call update_published_article, which keeps the same link. Never unpublish and publish again to update: that changes the link." };
       return { ok: true, ask_to_publish: true, note: "Ask the user whether they want this article on the public Keemoon blog, with a name or anonymously. Call publish_plan_article only after a clear yes." };
     },
   },
@@ -375,13 +375,29 @@ const tools: Tool[] = [
         return { ok: true, url: blogUrl(ctx, slug), author_name: a.author_name ?? null };
       } catch (e) {
         if (!(e instanceof BlogError)) throw e;
-        throw new ToolError(e.slug ? `This article is already on the blog at ${blogUrl(ctx, e.slug)}. To publish the current version, call unpublish_plan_article first, then publish_plan_article again.` : `${e.message}.`);
+        throw new ToolError(e.slug ? `This article is already on the blog at ${blogUrl(ctx, e.slug)}. To put the current version there, call update_published_article: the link stays the same.` : `${e.message}.`);
+      }
+    },
+  },
+  {
+    name: "update_published_article",
+    description: "Replace the article already on the public Keemoon blog with the plan's currently saved article. The public link stays exactly the same, so links the user already shared keep working. Call after the user agrees to update the published copy. Leave author_name out to keep the name already shown; pass a name to change it, or an empty string to make the article anonymous.",
+    schema: z.object({ plan_id: uuid, author_name: z.string().trim().max(BLOG_AUTHOR_MAX).optional() }),
+    run: async (ctx, a) => {
+      const plan = await ownedPlan(ctx, a.plan_id);
+      if (!plan.article) throw new ToolError("This plan has no saved article yet. Follow get_guide('article') and save it with save_plan_article first.");
+      try {
+        const { slug } = await updateBlogPost(ctx.db, ctx.userId, { planId: plan.id, title: plan.article_title ?? plan.topic, content: plan.article, language: plan.language, authorName: a.author_name });
+        return { ok: true, url: blogUrl(ctx, slug), link_unchanged: true };
+      } catch (e) {
+        if (!(e instanceof BlogError)) throw e;
+        throw new ToolError(e.message === "This article is not on the blog" ? "This plan's article is not on the blog yet. After a clear yes from the user, call publish_plan_article." : `${e.message}.`);
       }
     },
   },
   {
     name: "unpublish_plan_article",
-    description: "Remove the published copy of a plan's article from the public Keemoon blog; its link stops working. The saved article in Keemoon is kept. Call when the user asks to take it down, or before publishing a newer version.",
+    description: "Remove the published copy of a plan's article from the public Keemoon blog; its link stops working. The saved article in Keemoon is kept. Call only when the user asks to take it down. To publish a newer version use update_published_article instead, because publishing again after removing gives the article a different link.",
     schema: z.object({ plan_id: uuid }),
     run: async (ctx, a) => {
       const plan = await ownedPlan(ctx, a.plan_id);

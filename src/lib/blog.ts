@@ -59,13 +59,18 @@ export type PublishInput = { planId: string; title: string; content: string; lan
 
 // Shared by the app (caller's own client, RLS applies) and the MCP server (service role):
 // every query is scoped to userId either way.
-export async function publishBlogPost(db: SupabaseClient<Database>, userId: string, input: PublishInput): Promise<{ slug: string }> {
+function cleanArticle(input: PublishInput) {
   const title = input.title.trim();
   const content = stripLeadingTitle(input.content).trim();
   const author = input.authorName?.trim() || null;
   if (!title) throw new BlogError("Title is required");
   if (!content) throw new BlogError("The article is empty");
   if (title.length > BLOG_TITLE_MAX || content.length > BLOG_CONTENT_MAX || (author?.length ?? 0) > BLOG_AUTHOR_MAX) throw new BlogError("The article is too long to publish");
+  return { title, content, author };
+}
+
+export async function publishBlogPost(db: SupabaseClient<Database>, userId: string, input: PublishInput): Promise<{ slug: string }> {
+  const { title, content, author } = cleanArticle(input);
 
   const plan = await db.from("plans").select("id, status, is_demo").eq("id", input.planId).eq("user_id", userId).maybeSingle();
   if (plan.error) throw new Error(plan.error.message);
@@ -89,6 +94,23 @@ export async function publishBlogPost(db: SupabaseClient<Database>, userId: stri
     if (raced) throw new BlogError("This article is already on the blog", raced);
   }
   throw new Error("Could not create a unique link");
+}
+
+// Replaces the public copy in place, so the link already shared keeps working: the slug never
+// changes, even when the title does. Leaving authorName undefined keeps the name already shown.
+export async function updateBlogPost(db: SupabaseClient<Database>, userId: string, input: PublishInput): Promise<{ slug: string }> {
+  const { title, content, author } = cleanArticle(input);
+  const post = await db.from("blog_posts").select("slug, hidden").eq("source_plan_id", input.planId).eq("owner_id", userId).maybeSingle();
+  if (post.error) throw new Error(post.error.message);
+  if (!post.data) throw new BlogError("This article is not on the blog");
+  if (post.data.hidden) throw new BlogError("This article was hidden by a moderator and can't be changed");
+  const r = await db.from("blog_posts")
+    .update({ title, content, language: normalizeLanguage(input.language), ...(input.authorName === undefined ? {} : { author_name: author }) })
+    .eq("source_plan_id", input.planId).eq("owner_id", userId).eq("hidden", false).select("slug");
+  if (r.error) throw new Error(r.error.message);
+  const slug = r.data?.[0]?.slug;
+  if (!slug) throw new BlogError("This article is not on the blog");
+  return { slug };
 }
 
 // Returns false when the plan had no published article. An article a moderator hid stays put,

@@ -1,6 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
 import type { Database, Json } from "@/integrations/supabase/types";
-import { publishBlogPost, unpublishBlogPost, type PublishInput } from "@/lib/blog";
+import { publishBlogPost, unpublishBlogPost, updateBlogPost, type PublishInput } from "@/lib/blog";
 
 export type Plan = Database["public"]["Tables"]["plans"]["Row"];
 export type Week = Database["public"]["Tables"]["weeks"]["Row"];
@@ -208,6 +208,17 @@ export async function publishArticle(input: PublishInput) {
   const uid = await getUserId();
   if (!uid) throw new Error("Not signed in");
   return publishBlogPost(supabase, uid, input);
+}
+// The author's own published copy, to start an update from.
+export async function fetchMyBlogPost(planId: string) {
+  const uid = await getUserId();
+  if (!uid) return null;
+  return check(await supabase.from("blog_posts").select("slug, title, content, language, author_name").eq("source_plan_id", planId).eq("owner_id", uid).maybeSingle());
+}
+export async function updateArticle(input: PublishInput) {
+  const uid = await getUserId();
+  if (!uid) throw new Error("Not signed in");
+  return updateBlogPost(supabase, uid, input);
 }
 export async function unpublishArticle(planId: string) {
   const uid = await getUserId();
