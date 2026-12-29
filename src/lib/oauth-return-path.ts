@@ -14,7 +14,9 @@ export function oauthReturnPath(value: unknown): string {
 
 export function oauthSignInRedirectUri(origin: string, value: unknown): string {
   const returnPath = oauthReturnPath(value);
-  return returnPath === "/" ? origin : `${origin}/?next=${encodeURIComponent(returnPath)}`;
+  // Visible during SSR too: don't render the marketing page while tokens are restored.
+  const callback = `${origin}/?auth_return=1`;
+  return returnPath === "/" ? callback : `${callback}&next=${encodeURIComponent(returnPath)}`;
 }
 
 export function createOAuthReturnHandler(

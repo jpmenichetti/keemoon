@@ -23,9 +23,10 @@ export const Route = createFileRoute("/")({
       { name: "twitter:card", content: "summary" },
     ],
   }),
-  validateSearch: (s: Record<string, unknown>): { next?: string; authorization_id?: string } => ({
+  validateSearch: (s: Record<string, unknown>): { next?: string; authorization_id?: string; auth_return?: boolean } => ({
     ...(typeof s["next"] === "string" ? { next: s["next"] } : {}),
     ...(typeof s["authorization_id"] === "string" ? { authorization_id: s["authorization_id"] } : {}),
+    ...(s["auth_return"] === 1 || s["auth_return"] === "1" || s["auth_return"] === true ? { auth_return: true } : {}),
   }),
   beforeLoad: ({ search }) => {
     // The authorization server sends reconnects to the Site URL with this id.
@@ -44,9 +45,11 @@ export const Route = createFileRoute("/")({
 function Index() {
   const { t } = useT();
   const navigate = useNavigate();
-  const [busy, setBusy] = useState(false);
-  const { next } = Route.useSearch();
+  const { next, auth_return } = Route.useSearch();
+  const [busy, setBusy] = useState(auth_return === true);
   useEffect(() => {
+    let disposed = false;
+    let returning = false;
     // Remember where to return (e.g. the Claude connection page) across the Google round trip.
     const wanted = oauthReturnPath(next);
     if (wanted !== "/") sessionStorage.setItem(NEXT_KEY, wanted);
@@ -54,21 +57,35 @@ function Index() {
       () => sessionStorage.getItem(NEXT_KEY),
       () => sessionStorage.removeItem(NEXT_KEY),
       (dest) => {
-        if (dest !== "/") navigate({ href: dest });
-        else navigate({ to: "/home" });
+        returning = true;
+        setBusy(true);
+        if (dest !== "/") navigate({ href: dest, replace: true });
+        else navigate({ to: "/home", replace: true });
       },
     );
-    supabase.auth.getSession().then(({ data }) => { if (data.session) go(); });
-    const { data } = supabase.auth.onAuthStateChange((e, s) => { if (e === "SIGNED_IN" && s) go(); });
-    return () => data.subscription.unsubscribe();
+    const finishWithoutSession = () => {
+      if (!disposed && !returning) setBusy(false);
+    };
+    supabase.auth.getSession().then(({ data }) => {
+      if (disposed) return;
+      if (data.session) go();
+      else finishWithoutSession();
+    }).catch(finishWithoutSession);
+    const { data } = supabase.auth.onAuthStateChange((e, s) => { if (!disposed && e === "SIGNED_IN" && s) go(); });
+    return () => { disposed = true; data.subscription.unsubscribe(); };
   }, [navigate, next]);
 
   const signIn = async () => {
     setBusy(true);
     const returnPath = oauthReturnPath(next ?? sessionStorage.getItem(NEXT_KEY));
     const redirectUri = oauthSignInRedirectUri(window.location.origin, returnPath);
-    const r = await lovable.auth.signInWithOAuth("google", { redirect_uri: redirectUri });
-    if (r.error) { toast.error(t("Sign-in failed. Please try again.")); setBusy(false); }
+    try {
+      const r = await lovable.auth.signInWithOAuth("google", { redirect_uri: redirectUri });
+      if (r.error) throw r.error;
+    } catch {
+      toast.error(t("Sign-in failed. Please try again."));
+      setBusy(false);
+    }
   };
 
   const steps = [
@@ -77,6 +94,17 @@ function Index() {
     ["Ask, practice, remember", "Ask questions in the same chat. Your assistant saves your notes, answers and progress here.", 0.5],
     ["Watch your moon fill", "Follow your plan, lessons and sources in Keemoon as your moon grows from new to full.", 1],
   ] as const;
+
+  if (busy) {
+    return (
+      <main className="flex min-h-screen items-center justify-center px-6">
+        <div role="status" className="text-center">
+          <MoonMark className="mx-auto size-10 text-primary" />
+          <p className="mt-4 text-sm text-muted-foreground">{t("Loading…")}</p>
+        </div>
+      </main>
+    );
+  }
 
   return (
     <main className="relative min-h-screen overflow-x-hidden px-6 pb-10 pt-14 lg:flex lg:items-center lg:justify-center lg:py-12">

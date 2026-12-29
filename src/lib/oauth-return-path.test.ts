@@ -18,11 +18,11 @@ describe("OAuth sign-in return", () => {
     expect(oauthSignInRedirectUri(
       "https://keemoon.toolkas.cl",
       "/.lovable/oauth/consent?authorization_id=abc",
-    )).toBe("https://keemoon.toolkas.cl/?next=%2F.lovable%2Foauth%2Fconsent%3Fauthorization_id%3Dabc");
+    )).toBe("https://keemoon.toolkas.cl/?auth_return=1&next=%2F.lovable%2Foauth%2Fconsent%3Fauthorization_id%3Dabc");
   });
 
-  it("uses the plain homepage for normal sign-in", () => {
-    expect(oauthSignInRedirectUri("https://keemoon.toolkas.cl", undefined)).toBe("https://keemoon.toolkas.cl");
+  it("marks normal sign-in returns so the landing page can show loading immediately", () => {
+    expect(oauthSignInRedirectUri("https://keemoon.toolkas.cl", undefined)).toBe("https://keemoon.toolkas.cl/?auth_return=1");
   });
 
   it("consumes duplicate sign-in signals only once", () => {
